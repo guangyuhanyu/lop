@@ -152,6 +152,12 @@ details.luu summary::after{content:' ▾';color:var(--nhat)}
   .the{padding:16px}
 }
 @media (min-width:761px){.tab i{display:none}}
+  .ai-la .loc button{font-weight:600}
+  .ai-lam{display:block;color:#3d7a62}
+  .dd-luoi{overflow-x:auto;margin-top:12px}
+  .dd-luoi td,.dd-luoi th{text-align:center;white-space:nowrap}
+  .dd-luoi td.ngay{text-align:left}
+  .dd-luoi .vg{color:#a33;font-weight:700}.dd-luoi .cm{color:#3d7a62}
 </style>
 </head>
 <body>
@@ -185,7 +191,7 @@ const MAU_AV = ['p2', 'p1', 'p3', 'p4'];
 const TEN_THIEU = { sdt: 'SĐT', email: 'Gmail', ngay_sinh: 'ngày sinh' };
 const NHUNG = window.top !== window && new URLSearchParams(location.search).has('nhung'); /* đang mở trong lớp phủ của trang chủ */
 const baoCha = m => { try { parent.postMessage({ gyLop: m }, location.origin); } catch (e) { } };
-let D = null, MA = '', TAB = 'tq', LOC = 'all', LOC_TL = 'all', TIM = '', HS_CHON = null;
+let D = null, MA = '', TAB = 'tq', LOC = 'all', LOC_TL = 'all', TIM = '', HS_CHON = null, TOI = null;
 
 async function goiHam(ten, than) {
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${ten}`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(than) });
@@ -197,23 +203,26 @@ async function goiHam(ten, than) {
 function veVao(loi) {
   $('#khung').innerHTML = `<section class="the mat vao"><img src="logo.webp" alt="Guangyu Hanyu">
     <div><small class="mo" style="letter-spacing:.25em;font-size:11px">光余汉语 · GUANGYU HANYU</small><h2 style="justify-content:center;margin:6px 0 0">Tra cứu lớp học</h2></div>
-    <p class="mo nho" style="margin:0">Nhập mã lớp Thầy gửi qua Zalo (8 ký tự).</p>
-    <input id="o-ma" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" value="${esc(MA)}">
+    <p class="mo nho" style="margin:0">Nhập <b>mã học viên 8 số</b> (mã mở bài giảng) hoặc mã lớp Thầy gửi qua Zalo.</p>
+    <input id="o-ma" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="8 số hoặc XXXX-XXXX" value="${esc(MA)}">
     <div class="loi">${loi || ''}</div>
     <button class="nut chinh" id="nut-vao">Xem lớp của tôi</button>${NHUNG ? '<button class="nut" data-dong-phu>✕ Đóng</button>' : `<a class="nut" href="${TRANG_CHU}">🏠 Về trang chủ</a>`}</section>`;
   baoCha('san');
   const o = $('#o-ma'); o.focus();
-  o.addEventListener('input', () => { const v = sachMa(o.value).slice(0, 8); o.value = v.length > 4 ? v.slice(0, 4) + '-' + v.slice(4) : v; });
+  o.addEventListener('input', () => { const v = sachMa(o.value).slice(0, 8); o.value = v.length > 4 && !/^\d+$/.test(v) ? v.slice(0, 4) + '-' + v.slice(4) : v; });
   o.addEventListener('keydown', e => { if (e.key === 'Enter') $('#nut-vao').click(); });
   $('#nut-vao').onclick = () => tai(sachMa(o.value));
 }
 async function tai(ma) {
-  if (ma.length !== 8) return veVao('Mã gồm 8 ký tự, Thầy gửi trong tin nhắn Zalo.');
+  if (ma.length !== 8) return veVao('Mã gồm 8 ký tự (mã học viên là 8 chữ số), Thầy gửi trong tin nhắn Zalo.');
   if (!D) $('#khung').innerHTML = '<section class="the mat vao"><p class="mo">Đang tải lớp học…</p></section>';
   try {
     const d = await goiHam('xem_lop', { p_ma: ma });
     if (!d) { localStorage.removeItem('gy_ma_lop'); MA = ''; D = null; return veVao('Không tìm thấy lớp với mã này. Anh/chị/bạn kiểm tra lại hoặc nhắn Thầy nhé.'); }
     D = d; MA = ma; localStorage.setItem('gy_ma_lop', ma);
+    const khoaToi = 'gy_toi_' + (d.ma_lop_tc || ma), hvIds = (d.hoc_vien || []).map(h => h.id);
+    if (d.toi) { TOI = d.toi; lsGhi(khoaToi, d.toi); }
+    else { const t = lsDoc(khoaToi, null); TOI = t === 0 || hvIds.includes(t) ? t : hvIds.length === 1 ? hvIds[0] : null; }
     history.replaceState(null, '', `?ma=${ma}${NHUNG ? '&nhung=1' : ''}`);
     document.title = `${d.lop} · Guangyu Hanyu`;
     ve();
@@ -233,14 +242,15 @@ function chuanBi() {
   const bt = bs.filter(b => b.bt && b.tt !== 'nghi').reverse();
   return { bs, toi, tl, bt, hn };
 }
-const btXong = () => lsDoc('gy_bt_' + MA, []);
+const btXong = () => { const ds = lsDoc('gy_bt_' + MA, []); if (TOI && D) (D.ticks || []).forEach(([h, b]) => { if (h === TOI && !ds.includes(b)) ds.push(b); }); return ds; };
+const aiDaLam = id => (D.ticks || []).filter(([h, b]) => b === id && h !== TOI).map(([h]) => ((D.hoc_vien || []).find(x => x.id === h) || {}).ten).filter(Boolean);
 const conBT = X => X.bt.filter(b => !btXong().includes(b.id)).length;
 
 /* ---------- vẽ toàn trang ---------- */
 function ve() {
   const d = D, X = chuanBi(), k = d.khoa, hv = d.hoc_vien || [];
   const lichNgan = k && k.lich ? k.lich : X.toi[0] ? `${THU_DAI[s2d(X.toi[0].ngay).getDay()]}${X.toi[0].gio ? ' · ' + X.toi[0].gio : ''}` : '';
-  const thongTin = [['Mã lớp', d.lop], k && ['Khoá hiện tại', k.theo_gio ? `${k.ma} · tổng ${gioChu(k.tong * k.tl)} (tính theo giờ)` : `${k.ma} · ${k.tong} buổi × ${tlChu(k.tl)}`], k && k.giao_trinh && ['Giáo trình', k.giao_trinh], d.trinh_do && ['Trình độ', d.trinh_do],
+  const thongTin = [['Lớp', d.lop], d.ma_lop && ['Mã lớp', d.ma_lop], k && ['Khoá hiện tại', k.theo_gio ? `${k.ma} · tổng ${gioChu(k.tong * k.tl)} (tính theo giờ)` : `${k.ma} · ${k.tong} buổi × ${tlChu(k.tl)}`], k && k.giao_trinh && ['Giáo trình', k.giao_trinh], d.trinh_do && ['Trình độ', d.trinh_do],
     k && (k.bd || k.kt) && ['Thời gian khoá', `${ngayVN(k.bd) || '…'} → ${ngayVN(k.kt) || '…'}`], k && k.lich && ['Lịch học', k.lich], k && k.muc_tieu && ['Mục tiêu', k.muc_tieu],
     ['Giáo viên', 'Thầy Guangyu · Zalo 0358 840 411']].filter(Boolean);
   const dauTrang = `<header class="dau mat" id="dau">
@@ -251,15 +261,16 @@ function ve() {
       <div><h3>Thông tin lớp</h3><dl class="ttl">${thongTin.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>
     </div></div></div></header>`;
   const nBT = conBT(X);
-  const tab = `<nav class="tab mat">${[['tq', '🏯', 'Tổng quan'], ['lich', '📅', 'Lịch học'], ['bt', '📝', 'Bài tập'], ['tl', '📚', 'Tài liệu'], ['hs', '👤', 'Hồ sơ']].map(([id, ic, ten]) =>
+  const tab = `<nav class="tab mat">${[['tq', '🏯', 'Tổng quan'], ['lich', '📅', 'Lịch học'], ['bt', '📝', 'Bài tập'], ['tl', '📚', 'Tài liệu'], d.dd && ['tv', '👥', 'Cả lớp'], ['hs', '👤', 'Hồ sơ']].filter(Boolean).map(([id, ic, ten]) =>
     `<button data-t="${id}" class="${TAB === id ? 'on' : ''}"><i>${ic}</i>${ten}${id === 'bt' && nBT ? `<em class="dem">${nBT}</em>` : ''}</button>`).join('')}</nav>`;
   $('#khung').innerHTML = dauTrang + tab +
     `<section class="trang ${TAB === 'tq' ? 'on' : ''}" id="tq">${veTQ(X)}</section>
      <section class="trang ${TAB === 'lich' ? 'on' : ''}" id="lich">${veLich(X)}</section>
      <section class="trang ${TAB === 'bt' ? 'on' : ''}" id="bt">${veBT(X)}</section>
      <section class="trang ${TAB === 'tl' ? 'on' : ''}" id="tl">${veTL(X)}</section>
+     ${d.dd ? `<section class="trang ${TAB === 'tv' ? 'on' : ''}" id="tv">${veTV(X)}</section>` : ''}
      <section class="trang ${TAB === 'hs' ? 'on' : ''}" id="hs">${veHS()}</section>
-     <p class="chan">GUANGYU HANYU${d.cap_nhat ? ` · Cập nhật lúc ${new Date(d.cap_nhat).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}` : ''}<br><button data-doi-ma>Đổi mã lớp khác</button></p>`;
+     <p class="chan">GUANGYU HANYU${d.cap_nhat ? ` · Cập nhật lúc ${new Date(d.cap_nhat).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}` : ''}<br>${(d.cac_lop || []).length > 1 ? `Lớp khác: ${d.cac_lop.filter(x => x.ma !== d.ma_lop_tc).map(x => `<button data-sang-lop="${esc(x.ma)}">${esc(x.lop)}</button>`).join(' · ')}<br>` : ''}<button data-doi-ma>Đổi mã khác</button></p>`;
   if ($('#o-tim')) $('#o-tim').oninput = e => { TIM = e.target.value; $('#tl-luoi').innerHTML = luoiTL(X); };
   ganHS();
   baoCha('san');
@@ -270,6 +281,8 @@ function veTQ(X) {
   if (!k) return `<div class="the mat"><p class="mo">Lớp chưa có khoá học.</p></div>`;
   const p = k.tong ? Math.min(100, Math.round(k.da_hoc / k.tong * 100)) : 0, nMoi = X.tl.filter(t => t.moi).length;
   let h = caiApp();
+  if (TOI === null && (d.hoc_vien || []).length > 1) h += `<div class="the mat ai-la"><h2>🙋 Bạn là ai trong lớp?</h2><p class="mo nho" style="margin:0 0 8px">Chọn tên mình để dấu tick bài tập gửi được cho Thầy. Chỉ hỏi 1 lần trên máy này.</p>
+    <div class="loc">${d.hoc_vien.map(x => `<button data-toi="${x.id}">${esc(x.ten)}</button>`).join('')}<button data-toi="0">Mình chỉ xem</button></div></div>`;
   h += `<div class="o4">
     <div class="o p1"><i class="bieu">⏳</i><span>Còn lại</span><b>${k.theo_gio ? gioNgan(k.con_lai * k.tl) : k.con_lai + ' buổi'}</b><small>Đã học ${luongNgan(k, k.da_hoc)}/${luongNgan(k, k.tong)}${k.vuot ? ` · vượt ${luong(k, k.vuot)}` : ''}</small><div class="vach"><i style="width:${p}%"></i></div></div>
     <div class="o p3"><i class="bieu">🔔</i><span>Buổi tới</span><b>${bt0 ? thuNgay(bt0.ngay) : '—'}</b><small>${bt0 ? `${bt0.gio || ''}${bt0.gio ? ' · ' : ''}${tlChu(bt0.phut)}` : 'Thầy chưa xếp lịch'}</small></div>
@@ -288,7 +301,8 @@ function veTQ(X) {
 }
 
 function lienKet(b) {
-  return `${b.link ? `<a class="lk" href="${esc(b.link)}" target="_blank" rel="noopener">📖 Bài giảng</a>` : ''}${(b.tls || []).map(t => `<a class="lk" href="${esc(t.url)}" target="_blank" rel="noopener">📎 ${esc(t.ten)}</a>`).join('')}`;
+  const bg = b.link || b.bg;
+  return `${bg ? `<a class="lk" href="${esc(bg)}" target="_blank" rel="noopener">📖 Bài giảng</a>` : ''}${(b.tls || []).map(t => `<a class="lk" href="${esc(t.url)}" target="_blank" rel="noopener">📎 ${esc(t.ten)}</a>`).join('')}`;
 }
 function veLich(X) {
   const k = D.khoa, hn = X.hn, toi0 = X.toi[0];
@@ -309,9 +323,9 @@ function veLich(X) {
 function veBT(X) {
   const xong = btXong();
   return `<div class="the mat"><h2>📝 Bài tập về nhà <span class="phu">tick khi làm xong</span></h2>
-    ${X.bt.length ? X.bt.map(b => `<label class="bt ${xong.includes(b.id) ? 'xong' : ''}"><input type="checkbox" data-bt="${b.id}" ${xong.includes(b.id) ? 'checked' : ''}><div><p>${esc(b.bt)}</p><small>Buổi ${b.so} · ${thuNgay(b.ngay)}${b.nd ? ' · ' + esc(b.nd) : ''}</small>${lienKet(b) ? `<div class="lks">${lienKet(b)}</div>` : ''}</div></label>`).join('')
+    ${X.bt.length ? X.bt.map(b => `<label class="bt ${xong.includes(b.id) ? 'xong' : ''}"><input type="checkbox" data-bt="${b.id}" ${xong.includes(b.id) ? 'checked' : ''}><div><p>${esc(b.bt)}</p><small>Buổi ${b.so} · ${thuNgay(b.ngay)}${b.nd ? ' · ' + esc(b.nd) : ''}</small>${aiDaLam(b.id).length ? `<small class="ai-lam">✓ ${aiDaLam(b.id).map(esc).join(', ')} đã làm</small>` : ''}${lienKet(b) ? `<div class="lks">${lienKet(b)}</div>` : ''}</div></label>`).join('')
     : '<p class="mo">Hiện chưa có bài tập về nhà.</p>'}
-    ${X.bt.length ? '<p class="mo nho" style="margin:12px 0 0">Dấu tick được lưu trên máy này để anh/chị/bạn tự theo dõi.</p>' : ''}</div>`;
+    ${X.bt.length ? `<p class="mo nho" style="margin:12px 0 0">${TOI ? 'Tick xong là Thầy nhận được để vào xem và sửa bài cho anh/chị/bạn.' : 'Dấu tick đang lưu trên máy này. Chọn tên mình ở trang Tổng quan để tick gửi được cho Thầy.'}</p>` : ''}</div>`;
 }
 
 function luoiTL(X) {
@@ -329,6 +343,17 @@ function veTL(X) {
     <div id="tl-luoi">${luoiTL(X)}</div></div>`;
 }
 
+function veTV(X) {
+  const hv = D.hoc_vien || [], da = X.bs.filter(b => b.tt === 'da_day');
+  const vang = (b, id) => (b.vang || []).includes(id);
+  const tk = hv.map(h => ({ h, co: da.filter(b => !vang(b, h.id)).length, vg: da.filter(b => vang(b, h.id)).length }));
+  return `<div class="the mat"><h2>👥 Thành viên & điểm danh <span class="phu">${da.length} buổi đã học</span></h2>
+    <table class="bang"><thead><tr><th>Học viên</th><th>Có mặt</th><th>Vắng</th></tr></thead><tbody>
+    ${tk.map(x => `<tr class="${x.h.id === TOI ? 'toi' : ''}"><td><b>${esc(x.h.ten)}</b>${x.h.id === TOI ? ' <small class="mo">(bạn)</small>' : ''}</td><td>${x.co}</td><td>${x.vg ? `<span class="tt nghi">${x.vg}</span>` : '0'}</td></tr>`).join('')}</tbody></table>
+    ${da.length ? `<div class="dd-luoi"><table class="bang nho"><thead><tr><th>Buổi</th>${hv.map(h => `<th>${esc((h.ten || '').trim().split(/\s+/).pop())}</th>`).join('')}</tr></thead><tbody>
+      ${da.slice().reverse().map(b => `<tr><td class="ngay">${b.so} · ${ngayNgan(b.ngay)}</td>${hv.map(h => `<td>${vang(b, h.id) ? '<span class="vg">✗</span>' : '<span class="cm">✓</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
+    <p class="mo nho" style="margin:12px 0 0">Cả lớp cùng nhìn để nhắc nhau đi học đều nhé. Bận thì nhắn Thầy trước 4 tiếng.</p></div>`;
+}
 function veHS() {
   const hv = D.hoc_vien || [];
   const o = (h, k) => (h.thieu || []).includes(k) ? '<td class="thieu">Còn thiếu</td>' : '<td class="du">✓</td>';
@@ -356,7 +381,7 @@ function ganHS() {
     if (v.sdt && !/^[+0-9 .()-]{8,20}$/.test(v.sdt)) return toast('Số điện thoại chưa đúng');
     if (v.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)) return toast('Gmail chưa đúng');
     const nut = f.querySelector('button[type=submit]'); nut.disabled = true; nut.textContent = 'Đang gửi…';
-    const than = { p_ma: MA, p_hoc_vien: HS_CHON, p_ho_ten: v.ho_ten || null, p_sdt: v.sdt || null, p_ngay_sinh: v.ngay_sinh || null, p_muc_tieu: v.muc_tieu || null };
+    const than = { p_ma: D.ma_lop_tc || MA, p_hoc_vien: HS_CHON, p_ho_ten: v.ho_ten || null, p_sdt: v.sdt || null, p_ngay_sinh: v.ngay_sinh || null, p_muc_tieu: v.muc_tieu || null };
     try {
       let ok;
       try { ok = await goiHam('gui_ho_so', { ...than, p_email: v.email || null }); }
@@ -391,13 +416,19 @@ document.addEventListener('click', async e => {
   const lt = t.closest('[data-loc-tl]'); if (lt) { LOC_TL = lt.dataset.locTl; return ve(); }
   const ai = t.closest('[data-hs-ai]'); if (ai) { HS_CHON = Number(ai.dataset.hsAi); TAB = 'hs'; $('#dau') && $('#dau').classList.remove('mo'); ve(); scrollTo({ top: 0 }); setTimeout(() => { const f = $('#f-hs'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 60); return; }
   if (t.closest('[data-hs-dong]')) { HS_CHON = null; return ve(); }
+  const toi = t.closest('[data-toi]'); if (toi) { TOI = Number(toi.dataset.toi); lsGhi('gy_toi_' + (D.ma_lop_tc || MA), TOI); if (TOI) toast('Chào ' + (((D.hoc_vien || []).find(h => h.id === TOI) || {}).ten || 'bạn') + ' 👋'); return ve(); }
+  const sl = t.closest('[data-sang-lop]'); if (sl) { TAB = 'tq'; return tai(sl.dataset.sangLop); }
   if (t.closest('[data-an-cai]')) { lsGhi('gy_an_cai', true); return ve(); }
   if (t.closest('[data-cai]') && NHAC_CAI) { NHAC_CAI.prompt(); await NHAC_CAI.userChoice.catch(() => { }); NHAC_CAI = null; return ve(); }
   if (t.closest('[data-doi-ma]')) { localStorage.removeItem('gy_ma_lop'); MA = ''; D = null; TAB = 'tq'; history.replaceState(null, '', location.pathname + (NHUNG ? '?nhung=1' : '')); veVao(); }
 });
 document.addEventListener('change', e => {
   const c = e.target.closest('[data-bt]'); if (!c) return;
-  const id = Number(c.dataset.bt), ds = btXong().filter(x => x !== id); if (c.checked) ds.push(id); lsGhi('gy_bt_' + MA, ds);
+  const id = Number(c.dataset.bt), ds = lsDoc('gy_bt_' + MA, []).filter(x => x !== id); if (c.checked) ds.push(id); lsGhi('gy_bt_' + MA, ds);
+  if (TOI) {
+    D.ticks = (D.ticks || []).filter(([h, b]) => !(h === TOI && b === id)); if (c.checked) D.ticks.push([TOI, id]);
+    goiHam('tick_bai_tap', { p_ma: MA, p_hoc_vien: TOI, p_buoi: id, p_xong: c.checked }).catch(() => toast('Chưa gửi được dấu tick cho Thầy, mạng yếu thì lát mở lại nhé'));
+  }
   c.closest('.bt').classList.toggle('xong', c.checked);
   const n = conBT(chuanBi()), dem = $('.tab [data-t=bt] .dem');
   if (dem) { dem.textContent = n; dem.style.display = n ? '' : 'none'; } else if (n) ve();
