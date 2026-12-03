@@ -233,7 +233,10 @@ async function tai(ma) {
 function chuanBi() {
   const d = D, hn = homNay(), bs = (d.buoi || []).slice().sort((a, b) => (a.ngay + (a.gio || '')).localeCompare(b.ngay + (b.gio || '')));
   let n = 0; bs.forEach(b => { b.so = b.tt === 'nghi' ? null : ++n; });
-  const toi = bs.filter(b => b.tt === 'du_kien' && b.ngay >= hn);
+  /* buổi đã qua giờ học mà Thầy chưa kịp ghi → "Đã học · chờ cập nhật", không còn là Buổi tới */
+  const bayGio = Date.now();
+  bs.forEach(b => { if (b.tt === 'du_kien' && b.ngay <= hn) { const [g, p] = (b.gio || '23:59').split(':').map(Number); const kt = new Date(b.ngay + 'T00:00:00').getTime() + ((g || 0) * 60 + (p || 0) + (b.phut || 90)) * 6e4; if (kt <= bayGio) b.qua = true; } });
+  const toi = bs.filter(b => b.tt === 'du_kien' && b.ngay >= hn && !b.qua);
   const tl = (d.tai_lieu || []).slice().sort((a, b) => (b.ngay || '').localeCompare(a.ngay || ''));
   const moiTu = ngayISO(new Date(Date.now() - 14 * 864e5));
   tl.forEach(t => { t.moi = (t.ngay || '') >= moiTu; });
@@ -306,11 +309,11 @@ function lienKet(b) {
 }
 function veLich(X) {
   const k = D.khoa, hn = X.hn, toi0 = X.toi[0];
-  const nhom = { all: X.bs, sap: X.bs.filter(b => b.tt === 'du_kien' && b.ngay >= hn), da: X.bs.filter(b => b.tt === 'da_day'), nghi: X.bs.filter(b => b.tt === 'nghi') };
+  const nhom = { all: X.bs, sap: X.bs.filter(b => b.tt === 'du_kien' && b.ngay >= hn && !b.qua), da: X.bs.filter(b => b.tt === 'da_day'), nghi: X.bs.filter(b => b.tt === 'nghi') };
   const ds = nhom[LOC] || X.bs;
-  const ttCua = b => b.tt === 'nghi' ? `<span class="tt nghi">Nghỉ</span>` : b.tt === 'da_day' ? '<span class="tt da">✓ Đã học</span>' : b === toi0 ? '<span class="tt toi">Buổi tới</span>' : '<span class="tt sap">Sắp tới</span>';
+  const ttCua = b => b.tt === 'nghi' ? `<span class="tt nghi">Nghỉ</span>` : b.tt === 'da_day' ? '<span class="tt da">✓ Đã học</span>' : b.qua ? '<span class="tt da">Đã học · chờ cập nhật</span>' : b === toi0 ? '<span class="tt toi">Buổi tới</span>' : '<span class="tt sap">Sắp tới</span>';
   const dong = b => {
-    const nd = b.tt === 'nghi' ? `Nghỉ${b.lydo ? ': ' + esc(b.lydo) : ''}` : b.nd ? esc(b.nd) : `<span class="trong">${b.tt === 'da_day' ? '—' : 'Sắp học'}</span>`;
+    const nd = b.tt === 'nghi' ? `Nghỉ${b.lydo ? ': ' + esc(b.lydo) : ''}` : b.nd ? esc(b.nd) : `<span class="trong">${b.tt === 'da_day' || b.qua ? '—' : 'Sắp học'}</span>`;
     const lk = lienKet(b), coCt = b.bt || lk;
     return `<tr class="${b === toi0 ? 'toi' : ''} ${b.tt === 'nghi' ? 'nghi' : ''}"><td class="so">${b.so || '–'}</td><td class="ngay">${thuNgay(b.ngay)}${k && k.theo_gio && b.tt !== 'nghi' ? `<br><small class="mo">${tlChu(b.phut)}</small>` : ''}</td><td class="an-dt">${b.gio ? `${b.gio}–${gioKet(b.gio, b.phut)}` : '—'}</td><td>${nd}</td><td class="an-dt">${b.bt ? esc(b.bt) : '—'}</td><td class="an-dt">${lk || '—'}</td><td>${ttCua(b)}</td></tr>
       ${coCt ? `<tr class="ct ${b === toi0 ? 'toi' : ''}"><td></td><td colspan="3">${b.bt ? `📝 ${esc(b.bt)}<br>` : ''}${lk}</td></tr>` : ''}`;
