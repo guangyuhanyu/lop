@@ -158,6 +158,14 @@ details.luu summary::after{content:' ▾';color:var(--nhat)}
   .dd-luoi td,.dd-luoi th{text-align:center;white-space:nowrap}
   .dd-luoi td.ngay{text-align:left}
   .dd-luoi .vg{color:#a33;font-weight:700}.dd-luoi .cm{color:#3d7a62}
+  .kq{border-top:1px dashed rgba(120,100,70,.25);padding:8px 0}
+  .kq summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}
+  .kq summary::-webkit-details-marker{display:none}
+  .kq summary>div{flex:1;min-width:0}.kq summary small{display:block;opacity:.7}
+  .kq-diem{font-weight:700;white-space:nowrap}
+  .kq-nx{background:rgba(214,170,90,.13);border-left:3px solid #b08a3e;border-radius:8px;padding:8px 12px;margin:8px 0}
+  .kq-nx small{opacity:.7}.kq-nx p{margin:4px 0 0}
+  .kq-sai{margin:0;padding-left:18px;font-size:14px}
 </style>
 </head>
 <body>
@@ -191,7 +199,7 @@ const MAU_AV = ['p2', 'p1', 'p3', 'p4'];
 const TEN_THIEU = { sdt: 'SĐT', email: 'Gmail', ngay_sinh: 'ngày sinh' };
 const NHUNG = window.top !== window && new URLSearchParams(location.search).has('nhung'); /* đang mở trong lớp phủ của trang chủ */
 const baoCha = m => { try { parent.postMessage({ gyLop: m }, location.origin); } catch (e) { } };
-let D = null, MA = '', TAB = 'tq', LOC = 'all', LOC_TL = 'all', TIM = '', HS_CHON = null, TOI = null;
+let KQ = null, D = null, MA = '', TAB = 'tq', LOC = 'all', LOC_TL = 'all', TIM = '', HS_CHON = null, TOI = null;
 
 async function goiHam(ten, than) {
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${ten}`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(than) });
@@ -223,6 +231,7 @@ async function tai(ma) {
     const khoaToi = 'gy_toi_' + (d.ma_lop_tc || ma), hvIds = (d.hoc_vien || []).map(h => h.id);
     if (d.toi) { TOI = d.toi; lsGhi(khoaToi, d.toi); }
     else { const t = lsDoc(khoaToi, null); TOI = t === 0 || hvIds.includes(t) ? t : hvIds.length === 1 ? hvIds[0] : null; }
+    KQ = null; if (/^\d{8}$/.test(ma)) { try { KQ = await goiHam('xem_bai_lam', { p_ma: ma }); } catch (e) { KQ = null; } }
     history.replaceState(null, '', `?ma=${ma}${NHUNG ? '&nhung=1' : ''}`);
     document.title = `${d.lop} · Guangyu Hanyu`;
     ve();
@@ -284,6 +293,8 @@ function veTQ(X) {
   if (!k) return `<div class="the mat"><p class="mo">Lớp chưa có khoá học.</p></div>`;
   const p = k.tong ? Math.min(100, Math.round(k.da_hoc / k.tong * 100)) : 0, nMoi = X.tl.filter(t => t.moi).length;
   let h = caiApp();
+  const kqMoi = Array.isArray(KQ) ? KQ.filter(k => k.nx && k.nx_luc && Date.now() - Date.parse(k.nx_luc) < 7 * 864e5) : [];
+  if (kqMoi.length) h += `<div class="the mat bam" data-t="bt" style="cursor:pointer"><h2 style="margin:0">✍ Thầy vừa sửa ${kqMoi.length} bài của bạn</h2><p class="mo nho" style="margin:4px 0 0">${kqMoi.map(k => esc(k.sach + ' · ' + (k.bai || '').split('·')[0].trim())).join(' · ')} – bấm để xem →</p></div>`;
   if (TOI === null && (d.hoc_vien || []).length > 1) h += `<div class="the mat ai-la"><h2>🙋 Bạn là ai trong lớp?</h2><p class="mo nho" style="margin:0 0 8px">Chọn tên mình để dấu tick bài tập gửi được cho Thầy. Chỉ hỏi 1 lần trên máy này.</p>
     <div class="loc">${d.hoc_vien.map(x => `<button data-toi="${x.id}">${esc(x.ten)}</button>`).join('')}<button data-toi="0">Mình chỉ xem</button></div></div>`;
   h += `<div class="o4">
@@ -323,9 +334,23 @@ function veLich(X) {
     ${ds.length ? `<table class="bang"><thead><tr><th>Buổi</th><th>Ngày</th><th class="an-dt">Giờ</th><th>Nội dung</th><th class="an-dt">Bài tập</th><th class="an-dt">Bài giảng · tài liệu</th><th>TT</th></tr></thead><tbody>${ds.map(dong).join('')}</tbody></table>` : '<p class="mo">Chưa có buổi nào.</p>'}</div>`;
 }
 
+/* kết quả bài làm trên web bài giảng + nhận xét của Thầy (chỉ khi vào bằng mã học viên 8 số) */
+function veKQ() {
+  if (!/^\d{8}$/.test(MA)) return `<div class="the mat"><h2>📊 Kết quả bài làm</h2><p class="mo nho" style="margin:0">Vào trang bằng <b>mã học viên 8 số</b> (mã mở bài giảng) để xem điểm từng bài và lời sửa của Thầy dành riêng cho anh/chị/bạn.</p></div>`;
+  if (!Array.isArray(KQ)) return '';
+  return `<div class="the mat"><h2>📊 Kết quả bài làm <span class="phu">${KQ.length ? KQ.length + ' bài gần đây' : ''}</span></h2>
+    ${KQ.length ? KQ.map((k, i) => {
+      const moi = k.nx && k.nx_luc && Date.now() - Date.parse(k.nx_luc) < 7 * 864e5;
+      return `<details class="kq" ${i < 2 && k.nx ? 'open' : ''}><summary><div><b>${esc(k.sach || '')} · ${esc((k.bai || '').split('·')[0].trim())}</b><small>${esc(k.tg || '')}</small></div>
+        <span class="kq-diem">${esc(k.diem || '')}</span>${k.nx ? `<span class="tt ${moi ? 'toi' : 'da'}">${moi ? '✍ Thầy vừa sửa' : '✍ Có nhận xét'}</span>` : ''}</summary>
+        ${k.nx ? `<div class="kq-nx"><small>Thầy sửa bài / nhận xét</small><p>${esc(k.nx).replace(/\n/g, '<br>')}</p></div>` : '<p class="mo nho">Thầy chưa sửa bài này.</p>'}
+        ${(k.sai || []).length ? `<p class="mo nho" style="margin:8px 0 2px">Câu chưa đúng (${k.sai.length}):</p><ul class="kq-sai">${k.sai.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="mo nho">Không có câu sai 🎉</p>'}
+      </details>`; }).join('') : '<p class="mo">Chưa có bài nào. Làm bài luyện tập trên web bài giảng xong, kết quả sẽ hiện ở đây.</p>'}
+    </div>`;
+}
 function veBT(X) {
   const xong = btXong();
-  return `<div class="the mat"><h2>📝 Bài tập về nhà <span class="phu">tick khi làm xong</span></h2>
+  return `${veKQ()}<div class="the mat"><h2>📝 Bài tập về nhà <span class="phu">tick khi làm xong</span></h2>
     ${X.bt.length ? X.bt.map(b => `<label class="bt ${xong.includes(b.id) ? 'xong' : ''}"><input type="checkbox" data-bt="${b.id}" ${xong.includes(b.id) ? 'checked' : ''}><div><p>${esc(b.bt)}</p><small>Buổi ${b.so} · ${thuNgay(b.ngay)}${b.nd ? ' · ' + esc(b.nd) : ''}</small>${aiDaLam(b.id).length ? `<small class="ai-lam">✓ ${aiDaLam(b.id).map(esc).join(', ')} đã làm</small>` : ''}${lienKet(b) ? `<div class="lks">${lienKet(b)}</div>` : ''}</div></label>`).join('')
     : '<p class="mo">Hiện chưa có bài tập về nhà.</p>'}
     ${X.bt.length ? `<p class="mo nho" style="margin:12px 0 0">${TOI ? 'Tick xong là Thầy nhận được để vào xem và sửa bài cho anh/chị/bạn.' : 'Dấu tick đang lưu trên máy này. Chọn tên mình ở trang Tổng quan để tick gửi được cho Thầy.'}</p>` : ''}</div>`;
@@ -412,6 +437,7 @@ function doiTab(t) { TAB = t; $$('.tab button').forEach(x => x.classList.toggle(
 document.addEventListener('click', async e => {
   const t = e.target;
   const b = t.closest('.tab button'); if (b) return doiTab(b.dataset.t);
+  const dt = t.closest('.the[data-t]'); if (dt) return doiTab(dt.dataset.t);
   const di = t.closest('[data-di]'); if (di) return doiTab(di.dataset.di);
   if (t.closest('[data-dong-phu]')) return baoCha('dong');
   if (t.closest('[data-mo-ct]')) return $('#dau').classList.toggle('mo');
