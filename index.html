@@ -231,7 +231,7 @@ async function tai(ma) {
     const khoaToi = 'gy_toi_' + (d.ma_lop_tc || ma), hvIds = (d.hoc_vien || []).map(h => h.id);
     if (d.toi) { TOI = d.toi; lsGhi(khoaToi, d.toi); }
     else { const t = lsDoc(khoaToi, null); TOI = t === 0 || hvIds.includes(t) ? t : hvIds.length === 1 ? hvIds[0] : null; }
-    KQ = null; if (/^\d{8}$/.test(ma)) { try { KQ = await goiHam('xem_bai_lam', { p_ma: ma }); } catch (e) { KQ = null; } }
+    KQ = null; try { KQ = await goiHam('xem_bai_lam', { p_ma: ma }); } catch (e) { KQ = null; }
     history.replaceState(null, '', `?ma=${ma}${NHUNG ? '&nhung=1' : ''}`);
     document.title = `${d.lop} · Guangyu Hanyu`;
     ve();
@@ -336,7 +336,8 @@ function veLich(X) {
 
 /* kết quả bài làm trên web bài giảng + nhận xét của Thầy (chỉ khi vào bằng mã học viên 8 số) */
 function veKQ() {
-  if (!/^\d{8}$/.test(MA)) return `<div class="the mat"><h2>📊 Kết quả bài làm</h2><p class="mo nho" style="margin:0">Vào trang bằng <b>mã học viên 8 số</b> (mã mở bài giảng) để xem điểm từng bài và lời sửa của Thầy dành riêng cho anh/chị/bạn.</p></div>`;
+  const rieng = /^\d{8}$/.test(MA) || (D && (D.hoc_vien || []).length === 1);
+  if (!rieng) return `<div class="the mat"><h2>📊 Kết quả bài làm</h2><p class="mo nho" style="margin:0">Vào trang bằng <b>mã học viên 8 số</b> (mã mở bài giảng) để xem điểm từng bài và lời sửa của Thầy dành riêng cho anh/chị/bạn.</p></div>`;
   if (!Array.isArray(KQ)) return '';
   return `<div class="the mat"><h2>📊 Kết quả bài làm <span class="phu">${KQ.length ? KQ.length + ' bài gần đây' : ''}</span></h2>
     ${KQ.length ? KQ.map((k, i) => {
