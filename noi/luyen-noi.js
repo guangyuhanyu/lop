@@ -90,7 +90,8 @@
   function timHocVien() {
     var qs = new URLSearchParams(location.search), ma = (qs.get('ma') || '').replace(/\D/g, ''), ten = qs.get('ten') || '';
     var luu = {}; try { luu = JSON.parse(lsGet('gy-noi-hv') || '{}') || {}; } catch (e) { }
-    var ses = null; try { ses = JSON.parse(lsGet('gy-' + String(B.sach || '').toLowerCase() + '-session') || 'null'); } catch (e) { }
+    var sc = String(B.sach || '').toLowerCase(), ses = null;
+    ['gy-' + sc + '-session', 'gy' + sc + '_sess', 'gy-' + sc + '-sess'].some(function (k) { try { ses = JSON.parse(lsGet(k) || 'null'); } catch (e) { ses = null; } return ses && ses.code; });
     if (ses && /^\d{8}$/.test(String(ses.code)) && ses.name) return { ma: String(ses.code), ten: String(ses.name).trim(), khoa: true };   // đã mở bài bằng mã → dùng luôn tên của mã
     if (!/^\d{8}$/.test(ma) && /^\d{8}$/.test(luu.ma || '')) ma = luu.ma;
     if (!/^\d{8}$/.test(ma) && /^\d{8}$/.test(lsGet('gy_ma_lop') || '')) ma = lsGet('gy_ma_lop');
