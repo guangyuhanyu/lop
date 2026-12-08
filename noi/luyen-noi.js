@@ -83,6 +83,12 @@
     '.ln-msg{width:100%;font-size:13.5px;font-weight:600;border-radius:10px;padding:9px 12px;display:none}',
     '.ln-msg.ok{display:block;background:#edf6e8;color:#3f6b2f} .ln-msg.loi{display:block;background:#fbecea;color:#9b2f1f} .ln-msg.cho{display:block;background:#fbf3df;color:#8a5a12}',
     '.ln-thanh{height:6px;border-radius:9px;background:#eadcc4;overflow:hidden;margin-top:6px} .ln-thanh i{display:block;height:100%;width:0;background:var(--xanh-duong,#2a5d76);transition:width .3s}'
+    , '.ln-sec{margin:0 0 18px;padding:18px 18px 8px;border-radius:14px;background:rgba(255,253,250,.94);box-shadow:0 2px 14px rgba(90,70,70,.12)}'
+    , '.ln-sec-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--vien,#e39aa6);padding-bottom:8px;margin-bottom:10px}'
+    , '.ln-sec-h h2{margin:0;font-size:21px;color:var(--xanh-duong,#2a5d76);flex:1;min-width:10em}'
+    , '.ln-sec-so{width:32px;height:32px;border-radius:50%;background:var(--xanh-duong,#2a5d76);color:#fff;font:700 16px/32px "Be Vietnam Pro",sans-serif;text-align:center;flex:none}'
+    , '.ln-sec-ky{font-size:13px;color:#6b6266}'
+    , '.ln-sec .ln-inst{font-size:15px;line-height:1.65;color:#3d3639;margin:0 0 12px}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -202,6 +208,9 @@
     if (B.khung === 'q2')   // khung trang ôn tập Quyển 2
       return '<div class="part-block ln-part"><div class="part-head"><div class="part-num">' + so + '</div><div><h2>' + ten + '</h2><p>' + ky + '</p></div></div>' +
         '<p class="ln-inst">' + huong + '</p>' + noiDung + '</div>';
+    if (B.khung === 'q3')   // khung trang luyện tập Quyển 3–4
+      return '<section class="ln-sec"><div class="ln-sec-h"><span class="ln-sec-so">' + so + '</span><h2>' + ten + '</h2><span class="ln-sec-ky">' + ky + '</span></div>' +
+        '<p class="ln-inst">' + huong + '</p>' + noiDung + '</section>';
     return '<div class="section"><div class="section-head"><div class="num">' + so + '</div><h2>' + ten + '</h2><div class="skill">' + ky + '</div></div>' +
       '<div class="section-body"><p class="instruction">' + huong + '</p>' + noiDung + '</div></div>';
   }
@@ -236,14 +245,15 @@
   /* Phần 2: nghe câu (ẩn chữ) và nói lại */
   if ((B.cau || []).length) {
     so++;
-    html += phan(so, 'Nghe câu và nói lại', '🎧 Nghe · 🗣 Nói',
-      B.cau_huongdan || 'Câu không hiện chữ. Bấm <b>🔊 Nghe</b> (nghe lại bao nhiêu lần cũng được, <b>🐢 Chậm</b> để nghe chậm), rồi bấm <b>🎙 Ghi âm</b> và nói lại đúng câu vừa nghe. Nghe chưa ra thì bấm <b>💡 Gợi ý</b>.',
+    var hoi = B.cau_kieu === 'hoi';
+    html += phan(so, hoi ? 'Nghe câu hỏi và trả lời' : 'Nghe câu và nói lại', '🎧 Nghe · 🗣 Nói',
+      B.cau_huongdan || hoi && 'Câu hỏi không hiện chữ. Bấm <b>🔊 Nghe câu hỏi</b> (nghe lại bao nhiêu lần cũng được, <b>🐢 Chậm</b> để nghe chậm), rồi bấm <b>🎙 Ghi âm</b> và <b>trả lời thành 2–3 câu</b> về chính anh/chị/bạn, cố gắng dùng ngữ pháp của bài. Chưa biết nói thế nào thì bấm <b>💡 Gợi ý</b>.' || 'Câu không hiện chữ. Bấm <b>🔊 Nghe</b> (nghe lại bao nhiêu lần cũng được, <b>🐢 Chậm</b> để nghe chậm), rồi bấm <b>🎙 Ghi âm</b> và nói lại đúng câu vừa nghe. Nghe chưa ra thì bấm <b>💡 Gợi ý</b>.',
       B.cau.map(function (c, i) {
         var key = 'cau' + (i + 1); KEYS.push(key); NHAN[key] = 'Câu ' + (i + 1);
         return '<div class="ln-item"><div class="ln-top"><span class="ln-so">Câu ' + (i + 1) + '</span>' + (c.nhom ? '<span class="ln-vi">' + esc(c.nhom) + '</span>' : '') + '<span class="ln-tick">✓ Đã ghi âm</span></div>' +
-          '<div class="ln-hang"><button type="button" class="ln-btn chinh" data-nghe="' + i + '">🔊 Nghe</button><button type="button" class="ln-btn" data-nghe="' + i + '" data-cham="1" title="Nghe chậm">🐢 Chậm</button>' + ((c.tu || []).length || c.goiY ? '<button type="button" class="ln-btn" data-mo="c' + i + '">💡 ' + ((c.tu || []).length ? 'Từ gợi ý' : 'Gợi ý') + '</button>' : '') + '</div>' +
-          ((c.tu || []).length || c.goiY ? '<div class="ln-mau" id="c' + i + '">' + ((c.tu || []).length ? '<div class="ln-chips">' + c.tu.map(function (x) { return chip(x); }).join('') + '</div>' : '') + (c.goiY ? '<div class="ln-vi" style="font-size:14px">' + esc(c.goiY) + '</div>' : '') + '</div>' : '') +
-          oGhi(key, 20) + '</div>';
+          '<div class="ln-hang"><button type="button" class="ln-btn chinh" data-nghe="' + i + '">🔊 Nghe' + (hoi ? ' câu hỏi' : '') + '</button><button type="button" class="ln-btn" data-nghe="' + i + '" data-cham="1" title="Nghe chậm">🐢 Chậm</button>' + ((c.tu || []).length || c.goiY || c.mau ? '<button type="button" class="ln-btn" data-mo="c' + i + '">💡 ' + (hoi ? 'Gợi ý' : (c.tu || []).length ? 'Từ gợi ý' : 'Gợi ý') + '</button>' : '') + '</div>' +
+          ((c.tu || []).length || c.goiY || c.mau ? '<div class="ln-mau" id="c' + i + '">' + ((c.tu || []).length ? '<div class="ln-chips">' + c.tu.map(function (x) { return chip(x); }).join('') + '</div>' : '') + (c.mau ? cauMau(c.mau) : '') + (c.goiY ? '<div class="ln-vi" style="font-size:14px">' + esc(c.goiY) + '</div>' : '') + '</div>' : '') +
+          oGhi(key, hoi ? 45 : 20) + '</div>';
       }).join(''));
   }
 
