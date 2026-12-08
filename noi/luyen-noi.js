@@ -75,6 +75,8 @@
     '.ln-suon li.kia:before{background:#b9ae9c}',
     '.ln-kia{background:#f1ebe0;border-radius:8px;padding:5px 9px;margin:3px 0 5px;color:#6b5d4b;font-size:14px}',
     '.ln-kia-t{font-size:12.5px;font-weight:700;color:#8a7a64}',
+    '.ln-inst{font-size:14px;color:var(--muc-nhat,#5c4b3c);margin:0 0 14px;background:rgba(255,255,255,.75);border-left:3px solid var(--xanh-duong,#2a5d76);padding:9px 12px;border-radius:8px}',
+    '.ln-part .ln-item{background:#fffdf9;box-shadow:0 6px 18px -10px rgba(63,92,102,.25)}',
     '.ln-vai{font-size:13px;background:#eef4f6;border-left:3px solid var(--xanh-duong,#2a5d76);border-radius:8px;padding:7px 10px;margin:0 0 8px;color:var(--muc,#2c241f)}',
     '.ln-nop{position:sticky;bottom:10px;z-index:5;background:rgba(255,250,241,.97);border:2px solid var(--xanh-duong,#2a5d76);border-radius:18px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 10px 26px -10px rgba(42,93,118,.45);margin-top:6px}',
     '.ln-nop .dem{font-weight:700;font-size:14px} .ln-nop .dem small{display:block;font-weight:500;color:var(--muc-nhat,#5c4b3c);font-size:12.5px}',
@@ -196,6 +198,9 @@
   }
   function vaiTag(v) { return v ? '<p class="ln-vai">🎭 Bạn đóng vai <b>' + esc(v) + '</b> và chỉ nói lời của mình. Dòng <span class="ln-kia-t">👂 Người kia nói</span> là câu của người kia, bạn không cần nói.</p>' : ''; }
   function phan(so, ten, ky, huong, noiDung) {
+    if (B.khung === 'q2')   // khung trang ôn tập Quyển 2
+      return '<div class="part-block ln-part"><div class="part-head"><div class="part-num">' + so + '</div><div><h2>' + ten + '</h2><p>' + ky + '</p></div></div>' +
+        '<p class="ln-inst">' + huong + '</p>' + noiDung + '</div>';
     return '<div class="section"><div class="section-head"><div class="num">' + so + '</div><h2>' + ten + '</h2><div class="skill">' + ky + '</div></div>' +
       '<div class="section-body"><p class="instruction">' + huong + '</p>' + noiDung + '</div></div>';
   }
@@ -246,14 +251,16 @@
     so++;
     KEYS.push('detai'); NHAN.detai = 'Đề tài';
     var nhieu = B.de.length > 1;
-    html += phan(so, 'Nói theo đề tài', '🗣 Nói · ' + (B.thoiLuong || '30–60 giây'),
+    html += phan(so, B.de_tieuDe || 'Nói theo đề tài', '🗣 Nói · ' + (B.thoiLuong || '30–60 giây'),
       B.de_huongdan || ((nhieu ? 'Chọn <b>1 đề</b>, ' : '') + 'xem dàn bài gợi ý, chuẩn bị ý trong đầu rồi bấm <b>🎙 Ghi âm</b> và nói liền một mạch (không đọc từ giấy). Anh/chị/bạn nói về chính mình nhé.'),
       (nhieu ? '<div class="ln-de">' + B.de.map(function (d, i) {
         return '<label class="' + (i ? '' : 'on') + '"><input type="radio" name="lnDe" value="' + i + '"' + (i ? '' : ' checked') + '><span class="t">Đề ' + (i + 1) + ': ' + esc(d.ten) + '</span><div class="hz">' + esc(d.zh || '') + '</div><div class="ln-vi">' + esc(d.mota || '') + '</div></label>';
       }).join('') + '</div>' : '') +
       B.de.map(function (d, i) {
         return '<div class="ln-item ln-dei" data-de="' + i + '"' + (i ? ' style="display:none"' : '') + '><div class="ln-top"><span class="ln-so">' + (nhieu ? 'Đề ' + (i + 1) : 'Đề tài') + '</span><span class="ln-ten">' + esc(d.ten) + '</span></div>' +
+          (d.anh ? '<div class="ln-anh"><img src="' + esc(d.anh) + '" alt="' + esc(d.ten || '') + '" loading="lazy"><div class="cho" style="display:none"><b>🖼 Tranh đang cập nhật</b>' + esc(d.moTa || '') + '</div></div>' : '') +
           (nhieu ? '' : '<p class="ln-yc"><span class="ln-hz">' + esc(d.zh || '') + '</span> ' + esc(d.mota || '') + '</p>') +
+          ((d.tu || []).length ? '<div class="ln-hang"><button type="button" class="ln-btn" data-mo="dt' + i + '">💡 Gợi ý từ</button></div><div class="ln-mau" id="dt' + i + '"><div class="ln-chips">' + d.tu.map(function (x) { return chip(x); }).join('') + '</div></div>' : '') +
           vaiTag(d.vai) + suon(d.suon) +
           ((d.mau || []).length ? '<div class="ln-hang" style="margin-top:10px"><button type="button" class="ln-btn" data-mo="d' + i + '">📖 Bài nói mẫu</button></div><div class="ln-mau" id="d' + i + '">' + d.mau.map(cauMau).join('') + '</div>' : '') +
           '</div>';
