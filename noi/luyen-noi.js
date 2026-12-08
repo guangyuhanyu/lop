@@ -85,7 +85,7 @@
     var qs = new URLSearchParams(location.search), ma = (qs.get('ma') || '').replace(/\D/g, ''), ten = qs.get('ten') || '';
     var luu = {}; try { luu = JSON.parse(lsGet('gy-noi-hv') || '{}') || {}; } catch (e) { }
     var ses = null; try { ses = JSON.parse(lsGet('gy-' + String(B.sach || '').toLowerCase() + '-session') || 'null'); } catch (e) { }
-    if (!/^\d{8}$/.test(ma) && ses && /^\d{8}$/.test(String(ses.code))) { ma = String(ses.code); ten = ten || ses.name || ''; }
+    if (ses && /^\d{8}$/.test(String(ses.code)) && ses.name) return { ma: String(ses.code), ten: String(ses.name).trim(), khoa: true };   // đã mở bài bằng mã → dùng luôn tên của mã
     if (!/^\d{8}$/.test(ma) && /^\d{8}$/.test(luu.ma || '')) ma = luu.ma;
     if (!/^\d{8}$/.test(ma) && /^\d{8}$/.test(lsGet('gy_ma_lop') || '')) ma = lsGet('gy_ma_lop');
     if (!ten && luu.ten) ten = luu.ten;
@@ -174,6 +174,7 @@
   /* ---------- dựng trang ---------- */
   function chip(t, them) { return '<span class="ln-chip' + (them ? ' them' : '') + '"><span class="hz">' + esc(t[0]) + '</span><span class="py">' + esc(t[1] || '') + '</span>' + (t[2] ? '<span class="vi">' + esc(t[2]) + '</span>' : '') + '</span>'; }
   function cauMau(c) { return '<p class="ln-cau"><span class="ln-hz">' + esc(c[0]) + '</span><br><span class="ln-py">' + esc(c[1] || '') + '</span>' + (c[2] ? '<br><span class="ln-vi">' + esc(c[2]) + '</span>' : '') + '</p>'; }
+  function suon(ds) { return '<ol class="ln-suon">' + (ds || []).map(function (s) { return '<li><div class="b">' + esc(s[0]) + '</div><span class="ln-hz" style="font-size:18px">' + esc(s[1]) + '</span><br><span class="ln-py">' + esc(s[2] || '') + '</span></li>'; }).join('') + '</ol>'; }
   function phan(so, ten, ky, huong, noiDung) {
     return '<div class="section"><div class="section-head"><div class="num">' + so + '</div><h2>' + ten + '</h2><div class="skill">' + ky + '</div></div>' +
       '<div class="section-body"><p class="instruction">' + huong + '</p>' + noiDung + '</div></div>';
@@ -183,7 +184,7 @@
   function veNguoi() {
     var box = $('#lnWho'); if (!box) return;
     box.innerHTML = HV.ten && !box.dataset.sua
-      ? '<div>👤 Học viên: <b>' + esc(HV.ten) + '</b>' + (HV.ma ? ' <span class="mo">· mã ' + esc(HV.ma) + '</span>' : '') + '</div><button type="button" class="ln-btn" data-doi-hv>Đổi</button>'
+      ? '<div>👤 Học viên: <b>' + esc(HV.ten) + '</b>' + (HV.ma ? ' <span class="mo">· mã ' + esc(HV.ma) + '</span>' : '') + '</div>' + (HV.khoa ? '' : '<button type="button" class="ln-btn" data-doi-hv>Đổi</button>')
       : '<form id="lnHvForm"><input name="ten" placeholder="Họ tên của anh/chị/bạn" value="' + esc(HV.ten) + '" autocomplete="name" required><input name="ma" placeholder="Mã học viên 8 số (nếu có)" value="' + esc(HV.ma) + '" inputmode="numeric" maxlength="8"><button class="ln-btn chinh">Lưu</button></form>';
   }
 
@@ -191,15 +192,16 @@
   if ((B.tranh || []).length) {
     so++;
     html += phan(so, 'Nhìn tranh và nói', '🖼 Nói · Từ vựng',
-      B.tranh_huongdan || 'Nhìn tranh, dùng những từ đã học để nói về người và đồ vật trong tranh. Bấm <b>Gợi ý từ</b> nếu chưa nhớ từ, <b>Câu mẫu</b> để tham khảo. Nói xong bấm <b>🎙 Ghi âm</b>.',
+      B.tranh_huongdan || 'Nhìn tranh, dùng những từ đã học để nói về người và đồ vật trong tranh. Bấm <b>💡 Gợi ý từ</b> nếu chưa nhớ từ, <b>🧭 Dàn bài</b> để biết nên nói theo thứ tự nào. Chuẩn bị xong bấm <b>🎙 Ghi âm</b>.',
       B.tranh.map(function (t, i) {
         var key = 'tranh' + (i + 1); KEYS.push(key); NHAN[key] = 'Tranh ' + (i + 1);
         return '<div class="ln-item"><div class="ln-top"><span class="ln-so">Tranh ' + (i + 1) + '</span><span class="ln-ten">' + esc(t.ten || '') + '</span><span class="ln-tick">✓ Đã ghi âm</span></div>' +
           '<div class="ln-anh">' + (t.anh ? '<img src="' + esc(t.anh) + '" alt="' + esc(t.ten || '') + '" loading="lazy" data-cho="' + i + '">' : '') +
           '<div class="cho"' + (t.anh ? ' style="display:none"' : '') + '><b>🖼 Tranh đang cập nhật</b>' + esc(t.moTa || '') + '</div></div>' +
           '<p class="ln-yc">' + (t.yeuCau || '') + '</p>' +
-          '<div class="ln-hang"><button type="button" class="ln-btn" data-mo="g' + i + '">💡 Gợi ý từ</button>' + ((t.mau || []).length ? '<button type="button" class="ln-btn" data-mo="m' + i + '">📖 Câu mẫu</button>' : '') + '</div>' +
+          '<div class="ln-hang"><button type="button" class="ln-btn" data-mo="g' + i + '">💡 Gợi ý từ</button>' + ((t.dan || []).length ? '<button type="button" class="ln-btn" data-mo="n' + i + '">🧭 Dàn bài</button>' : '') + ((t.mau || []).length ? '<button type="button" class="ln-btn" data-mo="m' + i + '">📖 Câu mẫu</button>' : '') + '</div>' +
           '<div class="ln-mau" id="g' + i + '"><div class="ln-chips">' + (t.tu || []).map(function (x) { return chip(x); }).join('') + (t.tuThem || []).map(function (x) { return chip(x, 1); }).join('') + '</div>' + ((t.tuThem || []).length ? '<div class="ln-vi">Ô viền nét đứt: từ bổ sung, chưa có trong bài.</div>' : '') + '</div>' +
+          ((t.dan || []).length ? '<div class="ln-mau" id="n' + i + '">' + suon(t.dan) + '</div>' : '') +
           '<div class="ln-mau" id="m' + i + '">' + (t.mau || []).map(cauMau).join('') + '</div>' +
           oGhi(key, t.max || 60) + '</div>';
       }).join(''));
@@ -209,13 +211,13 @@
   if ((B.cau || []).length) {
     so++;
     html += phan(so, 'Nghe câu và nói lại', '🎧 Nghe · 🗣 Nói',
-      B.cau_huongdan || 'Chữ đang được <b>ẩn</b>. Bấm <b>🔊 Nghe</b> (nghe lại bao nhiêu lần cũng được, <b>🐢</b> để nghe chậm), rồi bấm <b>🎙 Ghi âm</b> và nói lại đúng câu vừa nghe. Ghi âm xong mới bấm <b>👁 Xem câu</b> để tự kiểm tra.',
+      B.cau_huongdan || 'Câu không hiện chữ. Bấm <b>🔊 Nghe</b> (nghe lại bao nhiêu lần cũng được, <b>🐢 Chậm</b> để nghe chậm), rồi bấm <b>🎙 Ghi âm</b> và nói lại đúng câu vừa nghe. Nghe chưa ra từ nào thì bấm <b>💡 Từ gợi ý</b>.',
       B.cau.map(function (c, i) {
         var key = 'cau' + (i + 1); KEYS.push(key); NHAN[key] = 'Câu ' + (i + 1);
-        return '<div class="ln-item"><div class="ln-top"><span class="ln-so">Câu ' + (i + 1) + '</span>' + (c[3] ? '<span class="ln-vi">' + esc(c[3]) + '</span>' : '') + '<span class="ln-tick">✓ Đã ghi âm</span></div>' +
-          '<div class="ln-hang"><button type="button" class="ln-btn chinh" data-nghe="' + i + '">🔊 Nghe</button><button type="button" class="ln-btn" data-nghe="' + i + '" data-cham="1" title="Nghe chậm">🐢 Chậm</button><button type="button" class="ln-btn" data-mo="c' + i + '">👁 Xem câu</button></div>' +
-          oGhi(key, 20) +
-          '<div class="ln-an" id="c' + i + '">' + cauMau(c) + '</div></div>';
+        return '<div class="ln-item"><div class="ln-top"><span class="ln-so">Câu ' + (i + 1) + '</span>' + (c.nhom ? '<span class="ln-vi">' + esc(c.nhom) + '</span>' : '') + '<span class="ln-tick">✓ Đã ghi âm</span></div>' +
+          '<div class="ln-hang"><button type="button" class="ln-btn chinh" data-nghe="' + i + '">🔊 Nghe</button><button type="button" class="ln-btn" data-nghe="' + i + '" data-cham="1" title="Nghe chậm">🐢 Chậm</button>' + ((c.tu || []).length ? '<button type="button" class="ln-btn" data-mo="c' + i + '">💡 Từ gợi ý</button>' : '') + '</div>' +
+          ((c.tu || []).length ? '<div class="ln-mau" id="c' + i + '"><div class="ln-chips">' + c.tu.map(function (x) { return chip(x); }).join('') + '</div></div>' : '') +
+          oGhi(key, 20) + '</div>';
       }).join(''));
   }
 
@@ -225,14 +227,14 @@
     KEYS.push('detai'); NHAN.detai = 'Đề tài';
     var nhieu = B.de.length > 1;
     html += phan(so, 'Nói theo đề tài', '🗣 Nói · ' + (B.thoiLuong || '30–60 giây'),
-      B.de_huongdan || ((nhieu ? 'Chọn <b>1 đề</b>, ' : '') + 'xem sườn bài gợi ý, chuẩn bị ý trong đầu rồi bấm <b>🎙 Ghi âm</b> và nói liền một mạch (không đọc từ giấy). Câu mẫu chỉ để tham khảo, anh/chị/bạn nói về chính mình nhé.'),
+      B.de_huongdan || ((nhieu ? 'Chọn <b>1 đề</b>, ' : '') + 'xem dàn bài gợi ý, chuẩn bị ý trong đầu rồi bấm <b>🎙 Ghi âm</b> và nói liền một mạch (không đọc từ giấy). Anh/chị/bạn nói về chính mình nhé.'),
       (nhieu ? '<div class="ln-de">' + B.de.map(function (d, i) {
         return '<label class="' + (i ? '' : 'on') + '"><input type="radio" name="lnDe" value="' + i + '"' + (i ? '' : ' checked') + '><span class="t">Đề ' + (i + 1) + ': ' + esc(d.ten) + '</span><div class="hz">' + esc(d.zh || '') + '</div><div class="ln-vi">' + esc(d.mota || '') + '</div></label>';
       }).join('') + '</div>' : '') +
       B.de.map(function (d, i) {
         return '<div class="ln-item ln-dei" data-de="' + i + '"' + (i ? ' style="display:none"' : '') + '><div class="ln-top"><span class="ln-so">' + (nhieu ? 'Đề ' + (i + 1) : 'Đề tài') + '</span><span class="ln-ten">' + esc(d.ten) + '</span></div>' +
           (nhieu ? '' : '<p class="ln-yc"><span class="ln-hz">' + esc(d.zh || '') + '</span> ' + esc(d.mota || '') + '</p>') +
-          '<ol class="ln-suon">' + (d.suon || []).map(function (s) { return '<li><div class="b">' + esc(s[0]) + '</div><span class="ln-hz" style="font-size:18px">' + esc(s[1]) + '</span><br><span class="ln-py">' + esc(s[2] || '') + '</span></li>'; }).join('') + '</ol>' +
+          suon(d.suon) +
           ((d.mau || []).length ? '<div class="ln-hang" style="margin-top:10px"><button type="button" class="ln-btn" data-mo="d' + i + '">📖 Bài nói mẫu</button></div><div class="ln-mau" id="d' + i + '">' + d.mau.map(cauMau).join('') + '</div>' : '') +
           '</div>';
       }).join('') +
@@ -260,7 +262,7 @@
   root.addEventListener('click', function (e) {
     var t = e.target.closest('button,label'); if (!t) return;
     if (t.dataset.ghi) { var box = t.closest('[data-rec]'); batDauGhi(t.dataset.ghi, +box.dataset.max || 60); return; }
-    if (t.dataset.nghe != null) { var c = B.cau[+t.dataset.nghe]; docMau(c[0], c[4], !!t.dataset.cham); return; }
+    if (t.dataset.nghe != null) { var c = B.cau[+t.dataset.nghe]; docMau(c.zh, c.audio, !!t.dataset.cham); return; }
     if (t.dataset.mo) { var m = document.getElementById(t.dataset.mo); m.classList.toggle('mo'); return; }
     if (t.hasAttribute('data-doi-hv')) { $('#lnWho').dataset.sua = '1'; veNguoi(); return; }
     if (t.tagName === 'LABEL' && t.closest('.ln-de')) {
