@@ -167,6 +167,7 @@ details.luu summary::after{content:' ▾';color:var(--nhat)}
   .kq-nx small{opacity:.7}.kq-nx p{margin:4px 0 0}
   .kq-sai{margin:0;padding-left:18px;font-size:14px}
   .nut-kt{float:right;margin:2px 0 6px 8px;border:1px solid rgba(120,100,70,.3);background:rgba(255,255,255,.6);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;color:inherit;cursor:pointer}
+.kq-ga{display:flex;flex-wrap:wrap;gap:6px}.kq-ga a{border:1px solid var(--vien,#ddd);border-radius:999px;padding:3px 10px;font-size:13px;text-decoration:none}
 </style>
 </head>
 <body>
@@ -354,7 +355,8 @@ function veKQ() {
       return `<details class="kq" ${i < 2 && k.nx ? 'open' : ''}><summary><div><b>${esc(k.sach || '')} · ${esc((k.bai || '').split('·')[0].trim())}</b><small>${esc(k.tg || '')}</small></div>
         <span class="kq-diem">${esc(k.diem || '')}</span>${k.nx ? `<span class="tt ${moi ? 'toi' : 'da'}">${moi ? '✍ Thầy vừa sửa' : '✍ Có nhận xét'}</span>` : ''}</summary>
         ${k.nx ? `<div class="kq-nx"><small>Thầy sửa bài / nhận xét</small><p>${esc(k.nx).replace(/\n/g, '<br>')}</p></div>` : '<p class="mo nho">Thầy chưa sửa bài này.</p>'}
-        ${(k.sai || []).length ? `<p class="mo nho" style="margin:8px 0 2px">Câu chưa đúng (${k.sai.length}):</p><ul class="kq-sai">${k.sai.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="mo nho">Không có câu sai 🎉</p>'}
+        ${k.sach === 'Bài nói' ? ((k.ghi_am || []).length ? `<p class="mo nho" style="margin:8px 0 4px">🎧 Bài ghi âm của anh/chị/bạn:</p><div class="kq-ga">${k.ghi_am.map((u, j) => `<a href="${esc(u)}" target="_blank" rel="noopener">▶ ${j + 1}</a>`).join('')}</div>` : '')
+          : (k.sai || []).length ? `<p class="mo nho" style="margin:8px 0 2px">Câu chưa đúng (${k.sai.length}):</p><ul class="kq-sai">${k.sai.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="mo nho">Không có câu sai 🎉</p>'}
       </details>`; }).join('') : '<p class="mo">Chưa có bài nào. Làm bài luyện tập trên web bài giảng xong, kết quả sẽ hiện ở đây.</p>'}
     </div>`;
 }
