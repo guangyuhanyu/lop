@@ -18,6 +18,8 @@
   /* ---------- tiện ích ---------- */
   function $(s, el) { return (el || document).querySelector(s); }
   function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+  function rb(s) { s = String(s == null ? '' : s); return /<ruby/.test(s) ? s : esc(s); }
+  function tron(s) { return String(s == null ? '' : s).replace(/<rt>[^<]*<\/rt>/g, '').replace(/<[^>]+>/g, ''); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
@@ -59,6 +61,7 @@
     '.ln-mau{display:none;margin-top:8px;background:#f8f3e8;border-left:3px solid var(--xanh-duong,#2a5d76);border-radius:8px;padding:10px 12px}',
     '.ln-mau.mo{display:block}',
     '.ln-cau{margin:0 0 8px} .ln-cau:last-child{margin:0}',
+    '#luyenNoi ruby{ruby-position:over;ruby-align:center}#luyenNoi rt{font:500 .55em/1.1 "Be Vietnam Pro",system-ui,sans-serif;color:var(--vang,#b5522a);letter-spacing:0;text-transform:none}#luyenNoi .ln-ten,#luyenNoi .ln-yc,#luyenNoi .ln-vi,#luyenNoi .hz{line-height:2.1}',
     '.ln-hz{font:500 20px/1.55 "PingFang SC","Noto Sans SC",sans-serif;color:var(--muc,#2c241f)}',
     '.ln-vi{font-size:13px;color:var(--muc-nhat,#5c4b3c)}',
     '.ln-an{margin-top:10px;background:#f8f3e8;border-radius:10px;padding:10px 12px;display:none} .ln-an.mo{display:block}',
@@ -230,8 +233,8 @@
       B.tranh_huongdan || 'Nhìn tranh, dùng những từ đã học để nói về người và đồ vật trong tranh. Bấm <b>💡 Gợi ý từ</b> nếu chưa nhớ từ, <b>🧭 Dàn bài</b> để biết nên nói theo thứ tự nào. Chuẩn bị xong bấm <b>🎙 Ghi âm</b>.',
       B.tranh.map(function (t, i) {
         var key = 'tranh' + (i + 1); KEYS.push(key); NHAN[key] = 'Tranh ' + (i + 1);
-        return '<div class="ln-item"><div class="ln-top"><span class="ln-so">Tranh ' + (i + 1) + '</span><span class="ln-ten">' + esc(t.ten || '') + '</span><span class="ln-tick">✓ Đã ghi âm</span></div>' +
-          '<div class="ln-anh">' + (t.anh ? '<img src="' + esc(t.anh) + '" alt="' + esc(t.ten || '') + '" loading="lazy" data-cho="' + i + '">' : '') +
+        return '<div class="ln-item"><div class="ln-top"><span class="ln-so">Tranh ' + (i + 1) + '</span><span class="ln-ten">' + rb(t.ten) + '</span><span class="ln-tick">✓ Đã ghi âm</span></div>' +
+          '<div class="ln-anh">' + (t.anh ? '<img src="' + esc(t.anh) + '" alt="' + esc(tron(t.ten)) + '" loading="lazy" data-cho="' + i + '">' : '') +
           '<div class="cho"' + (t.anh ? ' style="display:none"' : '') + '><b>🖼 Tranh đang cập nhật</b>' + esc(t.moTa || '') + '</div></div>' +
           '<p class="ln-yc">' + (t.yeuCau || '') + '</p>' +
           '<div class="ln-hang"><button type="button" class="ln-btn" data-mo="g' + i + '">💡 Gợi ý từ</button>' + ((t.dan || []).length ? '<button type="button" class="ln-btn" data-mo="n' + i + '">🧭 Dàn bài</button>' : '') + ((t.mau || []).length ? '<button type="button" class="ln-btn" data-mo="m' + i + '">📖 Câu mẫu</button>' : '') + '</div>' +
@@ -250,9 +253,9 @@
       B.cau_huongdan || hoi && 'Câu hỏi không hiện chữ. Bấm <b>🔊 Nghe câu hỏi</b> (nghe lại bao nhiêu lần cũng được, <b>🐢 Chậm</b> để nghe chậm), rồi bấm <b>🎙 Ghi âm</b> và <b>trả lời thành 2–3 câu</b> về chính anh/chị/bạn, cố gắng dùng ngữ pháp của bài. Chưa biết nói thế nào thì bấm <b>💡 Gợi ý</b>.' || 'Câu không hiện chữ. Bấm <b>🔊 Nghe</b> (nghe lại bao nhiêu lần cũng được, <b>🐢 Chậm</b> để nghe chậm), rồi bấm <b>🎙 Ghi âm</b> và nói lại đúng câu vừa nghe. Nghe chưa ra thì bấm <b>💡 Gợi ý</b>.',
       B.cau.map(function (c, i) {
         var key = 'cau' + (i + 1); KEYS.push(key); NHAN[key] = 'Câu ' + (i + 1);
-        return '<div class="ln-item"><div class="ln-top"><span class="ln-so">Câu ' + (i + 1) + '</span>' + (c.nhom ? '<span class="ln-vi">' + esc(c.nhom) + '</span>' : '') + '<span class="ln-tick">✓ Đã ghi âm</span></div>' +
+        return '<div class="ln-item"><div class="ln-top"><span class="ln-so">Câu ' + (i + 1) + '</span>' + (c.nhom ? '<span class="ln-vi">' + rb(c.nhom) + '</span>' : '') + '<span class="ln-tick">✓ Đã ghi âm</span></div>' +
           '<div class="ln-hang"><button type="button" class="ln-btn chinh" data-nghe="' + i + '">🔊 Nghe' + (hoi ? ' câu hỏi' : '') + '</button><button type="button" class="ln-btn" data-nghe="' + i + '" data-cham="1" title="Nghe chậm">🐢 Chậm</button>' + ((c.tu || []).length || c.goiY || c.mau ? '<button type="button" class="ln-btn" data-mo="c' + i + '">💡 ' + (hoi ? 'Gợi ý' : (c.tu || []).length ? 'Từ gợi ý' : 'Gợi ý') + '</button>' : '') + '</div>' +
-          ((c.tu || []).length || c.goiY || c.mau ? '<div class="ln-mau" id="c' + i + '">' + ((c.tu || []).length ? '<div class="ln-chips">' + c.tu.map(function (x) { return chip(x); }).join('') + '</div>' : '') + (c.mau ? cauMau(c.mau) : '') + (c.goiY ? '<div class="ln-vi" style="font-size:14px">' + esc(c.goiY) + '</div>' : '') + '</div>' : '') +
+          ((c.tu || []).length || c.goiY || c.mau ? '<div class="ln-mau" id="c' + i + '">' + ((c.tu || []).length ? '<div class="ln-chips">' + c.tu.map(function (x) { return chip(x); }).join('') + '</div>' : '') + (c.mau ? cauMau(c.mau) : '') + (c.goiY ? '<div class="ln-vi" style="font-size:14px">' + rb(c.goiY) + '</div>' : '') + '</div>' : '') +
           oGhi(key, hoi ? 45 : 20) + '</div>';
       }).join(''));
   }
@@ -265,12 +268,12 @@
     html += phan(so, B.de_tieuDe || 'Nói theo đề tài', '🗣 Nói · ' + (B.thoiLuong || '30–60 giây'),
       B.de_huongdan || ((nhieu ? 'Chọn <b>1 đề</b>, ' : '') + 'xem dàn bài gợi ý, chuẩn bị ý trong đầu rồi bấm <b>🎙 Ghi âm</b> và nói liền một mạch (không đọc từ giấy). Anh/chị/bạn nói về chính mình nhé.'),
       (nhieu ? '<div class="ln-de">' + B.de.map(function (d, i) {
-        return '<label class="' + (i ? '' : 'on') + '"><input type="radio" name="lnDe" value="' + i + '"' + (i ? '' : ' checked') + '><span class="t">Đề ' + (i + 1) + ': ' + esc(d.ten) + '</span><div class="hz">' + esc(d.zh || '') + '</div><div class="ln-vi">' + esc(d.mota || '') + '</div></label>';
+        return '<label class="' + (i ? '' : 'on') + '"><input type="radio" name="lnDe" value="' + i + '"' + (i ? '' : ' checked') + '><span class="t">Đề ' + (i + 1) + ': ' + esc(d.ten) + '</span><div class="hz">' + rb(d.zh) + '</div><div class="ln-vi">' + esc(d.mota || '') + '</div></label>';
       }).join('') + '</div>' : '') +
       B.de.map(function (d, i) {
         return '<div class="ln-item ln-dei" data-de="' + i + '"' + (i ? ' style="display:none"' : '') + '><div class="ln-top"><span class="ln-so">' + (nhieu ? 'Đề ' + (i + 1) : 'Đề tài') + '</span><span class="ln-ten">' + esc(d.ten) + '</span></div>' +
           (d.anh ? '<div class="ln-anh"><img src="' + esc(d.anh) + '" alt="' + esc(d.ten || '') + '" loading="lazy"><div class="cho" style="display:none"><b>🖼 Tranh đang cập nhật</b>' + esc(d.moTa || '') + '</div></div>' : '') +
-          (nhieu ? '' : '<p class="ln-yc"><span class="ln-hz">' + esc(d.zh || '') + '</span> ' + esc(d.mota || '') + '</p>') +
+          (nhieu ? '' : '<p class="ln-yc"><span class="ln-hz">' + rb(d.zh) + '</span> ' + esc(d.mota || '') + '</p>') +
           ((d.tu || []).length ? '<div class="ln-hang"><button type="button" class="ln-btn" data-mo="dt' + i + '">💡 Gợi ý từ</button></div><div class="ln-mau" id="dt' + i + '"><div class="ln-chips">' + d.tu.map(function (x) { return chip(x); }).join('') + '</div></div>' : '') +
           vaiTag(d.vai) + suon(d.suon) +
           ((d.mau || []).length ? '<div class="ln-hang" style="margin-top:10px"><button type="button" class="ln-btn" data-mo="d' + i + '">📖 Bài nói mẫu</button></div><div class="ln-mau" id="d' + i + '">' + d.mau.map(cauMau).join('') + '</div>' : '') +
