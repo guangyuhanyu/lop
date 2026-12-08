@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   /* link /exec của Apps Script Sheet "Bài nói" (dán vào đây sau khi triển khai) */
-  var NOI_URL = window.GY_NOI_URL || '';
+  var NOI_URL = window.GY_NOI_URL || 'https://script.google.com/macros/s/AKfycbysQuyz2nP3KsXPwRQ7tQS7KjumcPeIGlM_XZ3Zae6mkzqfr7M6TOKKmhNaRuEq62mfVQ/exec';
 
   var B = window.BAI_NOI;
   var root = document.getElementById('luyenNoi');
