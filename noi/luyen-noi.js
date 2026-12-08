@@ -72,6 +72,10 @@
     '.ln-suon li:last-child{border-bottom:0}',
     '.ln-suon li:before{content:counter(s);position:absolute;left:8px;top:9px;width:22px;height:22px;border-radius:50%;background:var(--xanh-duong,#2a5d76);color:#fff;font:700 12px/22px "Be Vietnam Pro",sans-serif;text-align:center}',
     '.ln-suon .b{font-size:13px;font-weight:700;color:var(--vang,#b5522a)}',
+    '.ln-suon li.kia:before{background:#b9ae9c}',
+    '.ln-kia{background:#f1ebe0;border-radius:8px;padding:5px 9px;margin:3px 0 5px;color:#6b5d4b;font-size:14px}',
+    '.ln-kia-t{font-size:12.5px;font-weight:700;color:#8a7a64}',
+    '.ln-vai{font-size:13px;background:#eef4f6;border-left:3px solid var(--xanh-duong,#2a5d76);border-radius:8px;padding:7px 10px;margin:0 0 8px;color:var(--muc,#2c241f)}',
     '.ln-nop{position:sticky;bottom:10px;z-index:5;background:rgba(255,250,241,.97);border:2px solid var(--xanh-duong,#2a5d76);border-radius:18px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 10px 26px -10px rgba(42,93,118,.45);margin-top:6px}',
     '.ln-nop .dem{font-weight:700;font-size:14px} .ln-nop .dem small{display:block;font-weight:500;color:var(--muc-nhat,#5c4b3c);font-size:12.5px}',
     '.ln-msg{width:100%;font-size:13.5px;font-weight:600;border-radius:10px;padding:9px 12px;display:none}',
@@ -105,12 +109,12 @@
   var dangPhat = null;
   function docMau(text, audioUrl, cham) {
     if (dangPhat) { try { dangPhat.pause(); } catch (e) { } dangPhat = null; }
-    if (audioUrl) { var a = new Audio(audioUrl); a.playbackRate = cham ? 0.75 : 1; dangPhat = a; a.play().catch(function () { docMau(text, null, cham); }); return; }
+    if (audioUrl) { var a = new Audio(audioUrl); a.playbackRate = cham ? 0.65 : 1; dangPhat = a; a.play().catch(function () { docMau(text, null, cham); }); return; }
     if (!('speechSynthesis' in window)) { alert('Máy chưa có giọng đọc tiếng Trung. Anh/chị/bạn thử mở bằng Safari hoặc Chrome nhé.'); return; }
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text);
     u.lang = 'zh-CN'; if (giongZh) u.voice = giongZh;
-    u.rate = cham ? 0.6 : 0.85;
+    u.rate = cham ? 0.42 : 0.9;   // Safari iPhone: 0.6 gần như không chậm hơn, phải xuống ~0.4 mới rõ
     speechSynthesis.speak(u);
   }
 
@@ -174,7 +178,23 @@
   /* ---------- dựng trang ---------- */
   function chip(t, them) { return '<span class="ln-chip' + (them ? ' them' : '') + '"><span class="hz">' + esc(t[0]) + '</span><span class="py">' + esc(t[1] || '') + '</span>' + (t[2] ? '<span class="vi">' + esc(t[2]) + '</span>' : '') + '</span>'; }
   function cauMau(c) { return '<p class="ln-cau"><span class="ln-hz">' + esc(c[0]) + '</span><br><span class="ln-py">' + esc(c[1] || '') + '</span>' + (c[2] ? '<br><span class="ln-vi">' + esc(c[2]) + '</span>' : '') + '</p>'; }
-  function suon(ds) { return '<ol class="ln-suon">' + (ds || []).map(function (s) { return '<li><div class="b">' + esc(s[0]) + '</div><span class="ln-hz" style="font-size:18px">' + esc(s[1]) + '</span><br><span class="ln-py">' + esc(s[2] || '') + '</span></li>'; }).join('') + '</ol>'; }
+  /* dàn bài: [nhãn, chữ Hán, pinyin, 'k'?]
+     'k' = lời của người kia (học viên không nói, chỉ để biết mình đáp lại câu nào);
+     "A——B" = người kia nói A, học viên đáp B */
+  function loiKia(hz, py) { return '<div class="ln-kia"><span class="ln-kia-t">👂 Người kia nói:</span> <span class="ln-hz" style="font-size:16px">' + esc(hz) + '</span>' + (py ? ' <span class="ln-py">' + esc(py) + '</span>' : '') + '</div>'; }
+  function loiMinh(hz, py) { return '<span class="ln-hz" style="font-size:18px">' + esc(hz) + '</span><br><span class="ln-py">' + esc(py || '') + '</span>'; }
+  function suon(ds) {
+    return '<ol class="ln-suon">' + (ds || []).map(function (s) {
+      var hz = String(s[1] || ''), py = String(s[2] || ''), nd;
+      if (s[3] === 'k') return '<li class="kia"><div class="b">' + esc(s[0]) + '</div>' + loiKia(hz, py) + '</li>';
+      if (hz.indexOf('——') > 0) {
+        var h = hz.split('——'), p = py.split(/\s+—\s+/);
+        nd = loiKia(h[0], p.length > 1 ? p[0] : '') + loiMinh(h[1], p.length > 1 ? p[1] : py);
+      } else nd = loiMinh(hz, py);
+      return '<li><div class="b">' + esc(s[0]) + '</div>' + nd + '</li>';
+    }).join('') + '</ol>';
+  }
+  function vaiTag(v) { return v ? '<p class="ln-vai">🎭 Bạn đóng vai <b>' + esc(v) + '</b> và chỉ nói lời của mình. Dòng <span class="ln-kia-t">👂 Người kia nói</span> là câu của người kia, bạn không cần nói.</p>' : ''; }
   function phan(so, ten, ky, huong, noiDung) {
     return '<div class="section"><div class="section-head"><div class="num">' + so + '</div><h2>' + ten + '</h2><div class="skill">' + ky + '</div></div>' +
       '<div class="section-body"><p class="instruction">' + huong + '</p>' + noiDung + '</div></div>';
@@ -201,7 +221,7 @@
           '<p class="ln-yc">' + (t.yeuCau || '') + '</p>' +
           '<div class="ln-hang"><button type="button" class="ln-btn" data-mo="g' + i + '">💡 Gợi ý từ</button>' + ((t.dan || []).length ? '<button type="button" class="ln-btn" data-mo="n' + i + '">🧭 Dàn bài</button>' : '') + ((t.mau || []).length ? '<button type="button" class="ln-btn" data-mo="m' + i + '">📖 Câu mẫu</button>' : '') + '</div>' +
           '<div class="ln-mau" id="g' + i + '"><div class="ln-chips">' + (t.tu || []).map(function (x) { return chip(x); }).join('') + (t.tuThem || []).map(function (x) { return chip(x, 1); }).join('') + '</div>' + ((t.tuThem || []).length ? '<div class="ln-vi">Ô viền nét đứt: từ bổ sung, chưa có trong bài.</div>' : '') + '</div>' +
-          ((t.dan || []).length ? '<div class="ln-mau" id="n' + i + '">' + suon(t.dan) + '</div>' : '') +
+          ((t.dan || []).length ? '<div class="ln-mau" id="n' + i + '">' + vaiTag(t.vai) + suon(t.dan) + '</div>' : '') +
           '<div class="ln-mau" id="m' + i + '">' + (t.mau || []).map(cauMau).join('') + '</div>' +
           oGhi(key, t.max || 60) + '</div>';
       }).join(''));
@@ -234,7 +254,7 @@
       B.de.map(function (d, i) {
         return '<div class="ln-item ln-dei" data-de="' + i + '"' + (i ? ' style="display:none"' : '') + '><div class="ln-top"><span class="ln-so">' + (nhieu ? 'Đề ' + (i + 1) : 'Đề tài') + '</span><span class="ln-ten">' + esc(d.ten) + '</span></div>' +
           (nhieu ? '' : '<p class="ln-yc"><span class="ln-hz">' + esc(d.zh || '') + '</span> ' + esc(d.mota || '') + '</p>') +
-          suon(d.suon) +
+          vaiTag(d.vai) + suon(d.suon) +
           ((d.mau || []).length ? '<div class="ln-hang" style="margin-top:10px"><button type="button" class="ln-btn" data-mo="d' + i + '">📖 Bài nói mẫu</button></div><div class="ln-mau" id="d' + i + '">' + d.mau.map(cauMau).join('') + '</div>' : '') +
           '</div>';
       }).join('') +
