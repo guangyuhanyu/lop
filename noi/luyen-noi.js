@@ -211,12 +211,12 @@
   if ((B.cau || []).length) {
     so++;
     html += phan(so, 'Nghe câu và nói lại', '🎧 Nghe · 🗣 Nói',
-      B.cau_huongdan || 'Câu không hiện chữ. Bấm <b>🔊 Nghe</b> (nghe lại bao nhiêu lần cũng được, <b>🐢 Chậm</b> để nghe chậm), rồi bấm <b>🎙 Ghi âm</b> và nói lại đúng câu vừa nghe. Nghe chưa ra từ nào thì bấm <b>💡 Từ gợi ý</b>.',
+      B.cau_huongdan || 'Câu không hiện chữ. Bấm <b>🔊 Nghe</b> (nghe lại bao nhiêu lần cũng được, <b>🐢 Chậm</b> để nghe chậm), rồi bấm <b>🎙 Ghi âm</b> và nói lại đúng câu vừa nghe. Nghe chưa ra thì bấm <b>💡 Gợi ý</b>.',
       B.cau.map(function (c, i) {
         var key = 'cau' + (i + 1); KEYS.push(key); NHAN[key] = 'Câu ' + (i + 1);
         return '<div class="ln-item"><div class="ln-top"><span class="ln-so">Câu ' + (i + 1) + '</span>' + (c.nhom ? '<span class="ln-vi">' + esc(c.nhom) + '</span>' : '') + '<span class="ln-tick">✓ Đã ghi âm</span></div>' +
-          '<div class="ln-hang"><button type="button" class="ln-btn chinh" data-nghe="' + i + '">🔊 Nghe</button><button type="button" class="ln-btn" data-nghe="' + i + '" data-cham="1" title="Nghe chậm">🐢 Chậm</button>' + ((c.tu || []).length ? '<button type="button" class="ln-btn" data-mo="c' + i + '">💡 Từ gợi ý</button>' : '') + '</div>' +
-          ((c.tu || []).length ? '<div class="ln-mau" id="c' + i + '"><div class="ln-chips">' + c.tu.map(function (x) { return chip(x); }).join('') + '</div></div>' : '') +
+          '<div class="ln-hang"><button type="button" class="ln-btn chinh" data-nghe="' + i + '">🔊 Nghe</button><button type="button" class="ln-btn" data-nghe="' + i + '" data-cham="1" title="Nghe chậm">🐢 Chậm</button>' + ((c.tu || []).length || c.goiY ? '<button type="button" class="ln-btn" data-mo="c' + i + '">💡 ' + ((c.tu || []).length ? 'Từ gợi ý' : 'Gợi ý') + '</button>' : '') + '</div>' +
+          ((c.tu || []).length || c.goiY ? '<div class="ln-mau" id="c' + i + '">' + ((c.tu || []).length ? '<div class="ln-chips">' + c.tu.map(function (x) { return chip(x); }).join('') + '</div>' : '') + (c.goiY ? '<div class="ln-vi" style="font-size:14px">' + esc(c.goiY) + '</div>' : '') + '</div>' : '') +
           oGhi(key, 20) + '</div>';
       }).join(''));
   }
