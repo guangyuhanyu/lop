@@ -173,6 +173,7 @@ details.luu summary::after{content:' ▾';color:var(--nhat)}
   .vc-ds small{display:block;color:var(--nhat);font-size:12px}.vc-ds b{color:#b23a2e;font-size:18px}.vc-the h2 .phu{color:#b23a2e;font-weight:700}
   .vc-hop{padding-top:28px}.vc-hop h2{text-align:center;margin:4px 0}.vc-qua{font-size:64px;animation:vcLac 1.2s ease-in-out 2}.vc-to{font-family:Lora,serif;font-size:52px;font-weight:700;color:#b23a2e;margin:4px 0 6px}
   @keyframes vcLac{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-12deg) scale(1.1)}40%{transform:rotate(10deg) scale(1.15)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
+  .nut-aa{position:fixed;left:6px;top:50%;transform:translateY(-50%);z-index:400;height:36px;min-width:36px;padding:0 6px;border-radius:999px;border:1px solid var(--vien);background:rgba(251,248,242,.94);color:var(--chinh-dam);font:600 14px/1 inherit;box-shadow:0 2px 10px rgba(20,40,50,.12);cursor:pointer;opacity:.85}.nut-aa.on{background:var(--chinh-dam);color:#fff}
   .st-chip{display:flex;flex-wrap:wrap;gap:6px}.st-chip span{border:1px solid var(--vien);background:#fff;border-radius:10px;padding:3px 10px;font-size:18px;font-family:'Songti SC','STSong','Noto Serif SC',serif}
   .st-chip span.nho{opacity:.45}.st-chip span.them{font-size:13px;font-family:inherit;align-self:center}
   .st-nen{position:fixed;inset:0;z-index:500;background:rgba(30,45,60,.45);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -571,6 +572,17 @@ document.addEventListener('change', e => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && MA && D && !HS_CHON) tai(MA); });
 MA = sachMa(new URLSearchParams(location.search).get('ma') || localStorage.getItem('gy_ma_lop') || '');
 if (MA) tai(MA); else veVao();
+
+/* (10.7) nút Aa: chữ to cho học viên lớn tuổi – nhớ lựa chọn trên máy */
+(function () {
+  const MUC = [1, 1.15, 1.3], NHAN = ['Aa', 'Aa+', 'Aa++'];
+  const doc = () => +lsDoc('gy-co-chu', 0) || 0;
+  const ap = () => { document.body.style.zoom = MUC[doc()] === 1 ? '' : MUC[doc()]; };
+  const b = document.createElement('button'); b.className = 'nut-aa'; b.title = 'Chữ to / nhỏ'; b.textContent = NHAN[doc()];
+  b.addEventListener('click', () => { const k = (doc() + 1) % MUC.length; lsGhi('gy-co-chu', k); ap(); b.textContent = NHAN[k]; b.classList.toggle('on', k > 0); });
+  if (doc() > 0) b.classList.add('on');
+  document.body.appendChild(b); ap();
+})();
 </script>
 </body>
 </html>
