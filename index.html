@@ -420,16 +420,18 @@ function veThe() {
 function docTu(t) { try { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = .8; const v = speechSynthesis.getVoices().find(x => /zh[-_]CN/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) { } }
 
 /* voucher học tập bất ngờ (Thầy bốc thăm khi nhận bài) */
+const VC_BAT = false; /* voucher học tập: Thầy đang cân nhắc, tạm tắt */
 const vcTong = () => Math.min(10, (VCH || []).reduce((s, v) => s + Number(v.pt || 0), 0));
 const ngayVc = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
 function veVC() {
-  if (!Array.isArray(VCH)) return '';
+  if (!VC_BAT || !Array.isArray(VCH)) return '';
   if (!VCH.length) return `<p class="mo nho vc-goi">🎁 Mỗi bài làm nghiêm túc (đạt từ 70%) đều có cơ hội nhận <b>voucher giảm học phí</b> bất ngờ cho khoá sau.</p>`;
   return `<div class="the mat vc-the"><h2>🎁 Voucher học tập <span class="phu">−${vcTong()}%</span></h2>
     <p class="mo nho" style="margin:0 0 8px">Giảm vào học phí khoá kế tiếp, cộng dồn tối đa 10%. Thầy sẽ trừ khi anh/chị/bạn đóng học phí.</p>
     <ul class="vc-ds">${VCH.map(v => `<li><span>${esc([v.sach, v.bai].filter(Boolean).join(' · '))}<small>Nhận ${ngayVc(v.ngay)} · dùng đến ${ngayVc(v.het_han)}</small></span><b>${v.pt}%</b></li>`).join('')}</ul></div>`;
 }
 function moQuaVC() {
+  if (!VC_BAT) return;
   const moi = (VCH || []).filter(v => v.moi); if (!moi.length || $('.vc-nen')) return;
   const n = document.createElement('div'); n.className = 'st-nen vc-nen';
   n.innerHTML = `<div class="st-hop mat vc-hop"><div class="vc-qua">🎁</div><h2>Chúc mừng!</h2>
