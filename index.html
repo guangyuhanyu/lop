@@ -166,6 +166,20 @@ details.luu summary::after{content:' ▾';color:var(--nhat)}
   .kq-nx{background:rgba(214,170,90,.13);border-left:3px solid #b08a3e;border-radius:8px;padding:8px 12px;margin:8px 0}
   .kq-nx small{opacity:.7}.kq-nx p{margin:4px 0 0}
   .kq-sai{margin:0;padding-left:18px;font-size:14px}
+  .kq-sai li{margin:6px 0}.kq-sai b{display:block}.kq-cau{display:block;margin:2px 0;padding:3px 8px;border-left:3px solid var(--vien);background:rgba(95,141,184,.07);border-radius:4px}
+  .kq-ch{color:#a33}.kq-du{color:#3d7a62}
+  .kq-ga a small{display:block;font-size:12px;opacity:.75;font-weight:400;line-height:1.35}.kq-ga a:has(small){border-radius:12px;padding:6px 10px;flex:1 1 100%}
+  .st-chip{display:flex;flex-wrap:wrap;gap:6px}.st-chip span{border:1px solid var(--vien);background:#fff;border-radius:10px;padding:3px 10px;font-size:18px;font-family:'Songti SC','STSong','Noto Serif SC',serif}
+  .st-chip span.nho{opacity:.45}.st-chip span.them{font-size:13px;font-family:inherit;align-self:center}
+  .st-nen{position:fixed;inset:0;z-index:500;background:rgba(30,45,60,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+  .st-hop{position:relative;width:min(420px,100%);border-radius:22px;padding:22px 20px 18px;text-align:center;background:#FBF8F2}
+  .st-x{position:absolute;top:8px;right:12px;border:0;background:none;font-size:28px;color:var(--nhat);cursor:pointer}
+  .st-dem{font-size:13px;color:var(--nhat);margin-bottom:10px}
+  .st-the{display:block;width:100%;min-height:220px;border:1px solid var(--vien);border-radius:18px;background:#fff;cursor:pointer;padding:22px 14px;font:inherit;color:inherit}
+  .st-hz{font-size:64px;line-height:1.2;font-family:'Songti SC','STSong','Noto Serif SC',serif;color:var(--muc)}
+  .st-sau{display:none;margin-top:10px}.st-the.lat .st-sau{display:block}.st-the.lat .st-goi{display:none}
+  .st-py{font-size:22px;color:var(--chinh-dam);font-weight:700}.st-ng{font-size:17px;margin-top:4px}.st-ng2{display:block;color:var(--nhat);margin-top:6px}.st-goi{color:var(--nhat)}
+  .st-nut{display:flex;gap:10px;justify-content:center;margin-top:14px}.st-nut .nut{flex:1}.st-doc{margin-top:10px}
   .nut-kt{float:right;margin:2px 0 6px 8px;border:1px solid rgba(120,100,70,.3);background:rgba(255,255,255,.6);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;color:inherit;cursor:pointer}
 .kq-ga{display:flex;flex-wrap:wrap;gap:6px}.kq-ga a{border:1px solid var(--vien,#ddd);border-radius:999px;padding:3px 10px;font-size:13px;text-decoration:none}
 </style>
@@ -201,7 +215,7 @@ const MAU_AV = ['p2', 'p1', 'p3', 'p4'];
 const TEN_THIEU = { sdt: 'SĐT', email: 'Gmail', ngay_sinh: 'ngày sinh' };
 const NHUNG = window.top !== window && new URLSearchParams(location.search).has('nhung'); /* đang mở trong lớp phủ của trang chủ */
 const baoCha = m => { try { parent.postMessage({ gyLop: m }, location.origin); } catch (e) { } };
-let XEM_TRUOC = false, KQ = null, D = null, MA = '', TAB = 'tq', LOC = 'all', LOC_TL = 'all', TIM = '', HS_CHON = null, TOI = null;
+let ST = null, XEM_TRUOC = false, KQ = null, D = null, MA = '', TAB = 'tq', LOC = 'all', LOC_TL = 'all', TIM = '', HS_CHON = null, TOI = null;
 
 async function goiHam(ten, than) {
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${ten}`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(than) });
@@ -234,6 +248,7 @@ async function tai(ma) {
     if (d.toi) { TOI = d.toi; lsGhi(khoaToi, d.toi); }
     else { const t = lsDoc(khoaToi, null); TOI = t === 0 || hvIds.includes(t) ? t : hvIds.length === 1 ? hvIds[0] : null; }
     KQ = null; try { KQ = await goiHam('xem_bai_lam', { p_ma: ma }); } catch (e) { KQ = null; }
+    ST = null; try { ST = await goiHam('xem_so_tu', { p_ma: ma }); } catch (e) { ST = null; }
     history.replaceState(null, '', `?ma=${ma}${NHUNG ? '&nhung=1' : ''}`);
     document.title = `${d.lop} · Guangyu Hanyu`;
     ve();
@@ -355,14 +370,52 @@ function veKQ() {
       return `<details class="kq" ${i < 2 && k.nx ? 'open' : ''}><summary><div><b>${esc(k.sach || '')} · ${esc((k.bai || '').split('·')[0].trim())}</b><small>${esc(k.tg || '')}</small></div>
         <span class="kq-diem">${esc(k.diem || '')}</span>${k.nx ? `<span class="tt ${moi ? 'toi' : 'da'}">${moi ? '✍ Thầy vừa sửa' : '✍ Có nhận xét'}</span>` : ''}</summary>
         ${k.nx ? `<div class="kq-nx"><small>Thầy sửa bài / nhận xét</small><p>${esc(k.nx).replace(/\n/g, '<br>')}</p></div>` : '<p class="mo nho">Thầy chưa sửa bài này.</p>'}
-        ${k.sach === 'Bài nói' ? ((k.ghi_am || []).length ? `<p class="mo nho" style="margin:8px 0 4px">🎧 Bài ghi âm của anh/chị/bạn:</p><div class="kq-ga">${k.ghi_am.map((u, j) => `<a href="${esc(u)}" target="_blank" rel="noopener">▶ ${j + 1}</a>`).join('')}</div>` : '')
-          : (k.sai || []).length ? `<p class="mo nho" style="margin:8px 0 2px">Câu chưa đúng (${k.sai.length}):</p><ul class="kq-sai">${k.sai.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="mo nho">Không có câu sai 🎉</p>'}
+        ${(k.ghi_am || []).length ? `<p class="mo nho" style="margin:8px 0 4px">🎧 Bài ghi âm của anh/chị/bạn:</p><div class="kq-ga">${k.ghi_am.map((a, j) => { const u = typeof a === 'string' ? a : a.u, n = typeof a === 'string' ? '' : String(a.n || '').replace(/^▶\s*/, ''); const [nh, ...de] = n.split(' ‖ '); return `<a href="${esc(u)}" target="_blank" rel="noopener">▶ ${esc(nh || (j + 1))}${de.length ? `<small>${esc(de.join(' · '))}</small>` : ''}</a>`; }).join('')}</div>` : ''}
+        ${k.sach === 'Bài nói' ? '' : (k.sai || []).length ? `<p class="mo nho" style="margin:8px 0 2px">Câu chưa đúng (${k.sai.length}):</p><ul class="kq-sai">${k.sai.map(dongSai).join('')}</ul>` : '<p class="mo nho">Không có câu sai 🎉</p>'}
       </details>`; }).join('') : '<p class="mo">Chưa có bài nào. Làm bài luyện tập trên web bài giảng xong, kết quả sẽ hiện ở đây.</p>'}
     </div>`;
 }
+/* một dòng câu sai: "Phần câu N ‖ câu hỏi: chọn “A” · đúng: “B”" hoặc "[Phần] câu hỏi → A (đúng: B)" */
+function dongSai(s) {
+  s = String(s || ''); let m = s.match(/^(.*?):?\s*chọn\s*[“"](.*?)[”"]\s*·\s*đúng:?\s*[“"](.*?)[”"]\s*$/), go = false;
+  if (!m) { const k = s.match(/^(.*?)\s*→\s*(.*?)\s*\((?:đúng|câu sai là):\s*(.*?)\)\s*$/); if (k) m = k; }
+  if (!m) { const g = s.match(/^Gõ câu\s*(.*?)\s*→\s*gõ:\s*(.*)$/); if (g) { m = [s, 'Gõ câu', g[2], g[1]]; go = true; } }
+  if (!m) { const v = s.match(/^\[(.+?)\]\s*(.*?)\s*→\s*(.+)$/); if (v) return `<li><b>${esc(v[1])}</b>${v[2] ? `<span class="kq-cau">${esc(v[2])}</span>` : ''}<span>✎ ${esc(v[3])}</span></li>`; }
+  if (!m) return `<li>${esc(s)}</li>`;
+  let [nhan, ...cau] = String(m[1]).split(' ‖ ');
+  const ng = !cau.length && nhan.match(/^\[(.+?)\]\s*(.+)$/); if (ng) { nhan = ng[1]; cau = [ng[2]]; }
+  return `<li><b>${esc(nhan)}</b>${cau.length ? `<span class="kq-cau">${esc(cau.join(' · '))}</span>` : ''}<span class="kq-ch">✗ ${go ? 'Gõ' : 'Chọn'}: ${esc(m[2] || '(bỏ trống)')}</span> · <span class="kq-du">✓ Đúng: ${esc(m[3])}</span></li>`;
+}
+/* sổ từ cần ôn: từ học viên làm sai trong bài nộp / Thầy ghi khi kiểm tra miệng */
+const stNho = () => lsDoc('gy_st_nho_' + MA, {});
+function stConOn() { const nho = stNho(), han = Date.now() - 3 * 864e5; return (ST || []).filter(t => !(nho[t.tu] > han)); }
+function veST() {
+  if (!Array.isArray(ST) || !ST.length) return '';
+  const con = stConOn();
+  return `<div class="the mat"><h2>📒 Sổ từ cần ôn <span class="phu">${ST.length} từ</span></h2>
+    <p class="mo nho" style="margin:0 0 10px">Những từ anh/chị/bạn làm sai trong bài nộp hoặc chưa nhớ khi kiểm tra trên lớp. Ôn vài phút mỗi ngày, từ nào bấm <b>Nhớ rồi</b> sẽ nghỉ 3 ngày rồi quay lại hỏi.</p>
+    <div class="st-chip">${ST.slice(0, 18).map(t => `<span class="${con.includes(t) ? '' : 'nho'}">${esc(t.tu)}</span>`).join('')}${ST.length > 18 ? `<span class="them">+${ST.length - 18}</span>` : ''}</div>
+    <button class="nut chinh" data-st-on ${con.length ? '' : 'disabled'} style="margin-top:12px">${con.length ? `▶ Ôn ${con.length} từ` : '✓ Đã ôn hết, quay lại sau nhé'}</button></div>`;
+}
+let STQ = [];
+function moST() {
+  STQ = stConOn().slice().sort(() => Math.random() - .5); if (!STQ.length) return;
+  const n = document.createElement('div'); n.className = 'st-nen'; n.innerHTML = '<div class="st-hop mat"><button class="st-x" data-st-dong aria-label="Đóng">×</button><div class="st-dem"></div><button class="st-the" data-st-lat><div class="st-hz"></div><div class="st-sau"><div class="st-py"></div><div class="st-ng"></div><small class="st-ng2"></small></div><small class="st-goi">Chạm để xem nghĩa</small></button><div class="st-nut"><button class="nut" data-st-sai>↺ Chưa nhớ</button><button class="nut chinh" data-st-dung>✓ Nhớ rồi</button></div><button class="nut nho2 st-doc" data-st-doc>🔊 Nghe</button></div>';
+  document.body.appendChild(n); veThe();
+}
+function veThe() {
+  const n = $('.st-nen'); if (!n) return; const t = STQ[0];
+  if (!t) { n.querySelector('.st-hop').innerHTML = '<button class="st-x" data-st-dong aria-label="Đóng">×</button><p style="font-size:42px;margin:10px 0">🎉</p><h2>Ôn xong rồi!</h2><p class="mo">Mai mở lại ôn tiếp nhé. 加油！</p><button class="nut chinh" data-st-dong style="margin-top:10px">Đóng</button>'; return ve(); }
+  n.querySelector('.st-the').classList.remove('lat');
+  n.querySelector('.st-dem').textContent = `Còn ${STQ.length} từ`;
+  n.querySelector('.st-hz').textContent = t.tu; n.querySelector('.st-py').textContent = t.py || '';
+  n.querySelector('.st-ng').textContent = t.nghia || ''; n.querySelector('.st-ng2').textContent = t.nguon || '';
+}
+function docTu(t) { try { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = .8; const v = speechSynthesis.getVoices().find(x => /zh[-_]CN/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) { } }
+
 function veBT(X) {
   const xong = btXong();
-  return `${veKQ()}<div class="the mat"><h2>📝 Bài tập về nhà <span class="phu">tick khi làm xong</span></h2>
+  return `${veKQ()}${veST()}<div class="the mat"><h2>📝 Bài tập về nhà <span class="phu">tick khi làm xong</span></h2>
     ${X.bt.length ? X.bt.map(b => `<label class="bt ${xong.includes(b.id) ? 'xong' : ''}"><input type="checkbox" data-bt="${b.id}" ${xong.includes(b.id) ? 'checked' : ''}><div><p>${esc(b.bt)}</p><small>${b.cuKhoa ? `Buổi cuối khoá trước (${esc(b.cuKhoa)})` : 'Buổi ' + b.so} · ${thuNgay(b.ngay)}${b.nd ? ' · ' + esc(b.nd) : ''}</small>${aiDaLam(b.id).length ? `<small class="ai-lam">✓ ${aiDaLam(b.id).map(esc).join(', ')} đã làm</small>` : ''}${lienKet(b) ? `<div class="lks">${lienKet(b)}</div>` : ''}</div></label>`).join('')
     : '<p class="mo">Hiện chưa có bài tập về nhà.</p>'}
     ${X.bt.length ? `<p class="mo nho" style="margin:12px 0 0">${TOI ? 'Tick xong là Thầy nhận được để vào xem và sửa bài cho anh/chị/bạn.' : 'Dấu tick đang lưu trên máy này. Chọn tên mình ở trang Tổng quan để tick gửi được cho Thầy.'}</p>` : ''}</div>`;
@@ -448,6 +501,12 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 function doiTab(t) { TAB = t; $$('.tab button').forEach(x => x.classList.toggle('on', x.dataset.t === t)); $$('.trang').forEach(s => s.classList.toggle('on', s.id === t)); scrollTo({ top: 0, behavior: 'smooth' }); }
 document.addEventListener('click', async e => {
   const t = e.target;
+  if (t.closest('[data-st-on]')) return moST();
+  if (t.closest('[data-st-dong]')) { const n = $('.st-nen'); if (n) n.remove(); return; }
+  if (t.closest('[data-st-lat]')) { t.closest('[data-st-lat]').classList.toggle('lat'); return; }
+  if (t.closest('[data-st-doc]')) { if (STQ[0]) docTu(STQ[0].tu); return; }
+  if (t.closest('[data-st-dung]')) { const w = STQ.shift(); if (w) { const nho = stNho(); nho[w.tu] = Date.now(); lsGhi('gy_st_nho_' + MA, nho); } return veThe(); }
+  if (t.closest('[data-st-sai]')) { const w = STQ.shift(); if (w) STQ.splice(Math.min(STQ.length, 3), 0, w); return veThe(); }
   const b = t.closest('.tab button'); if (b) return doiTab(b.dataset.t);
   const dt = t.closest('.the[data-t]'); if (dt) return doiTab(dt.dataset.t);
   if (t.closest('[data-kt]')) { XEM_TRUOC = !XEM_TRUOC; LOC = 'all'; return ve(); }
