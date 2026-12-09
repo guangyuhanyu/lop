@@ -115,6 +115,15 @@ details.luu summary::after{content:' ▾';color:var(--nhat)}
 .tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .tl a{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--vien);border-radius:16px;padding:14px;text-decoration:none;color:var(--muc);transition:transform .2s,box-shadow .2s;position:relative}
 .tl a:hover{transform:translateY(-3px);box-shadow:0 12px 22px -14px rgba(0,0,0,.35)}
+.gc-ngay{margin:14px 0 6px;font-weight:700;color:var(--muc)}.gc-ngay small{font-weight:400;color:#7a8a8f;margin-left:6px}
+.gc-luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.gc-luoi button{padding:0;border:1px solid var(--vien);border-radius:12px;overflow:hidden;background:#fff;cursor:zoom-in;aspect-ratio:16/10}
+.gc-luoi img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+#gc-xem{position:fixed;inset:0;z-index:9999;background:rgba(16,26,32,.92);display:flex;align-items:center;justify-content:center;touch-action:pan-y pinch-zoom}
+#gc-xem img{max-width:96vw;max-height:86vh;border-radius:8px;background:#fff}
+#gc-xem button{position:absolute;border:0;background:rgba(0,0,0,.55);box-shadow:0 0 0 1px rgba(255,255,255,.35);color:#fff;font-size:26px;width:48px;height:48px;border-radius:50%;cursor:pointer}
+#gc-xem .x{top:14px;right:14px}#gc-xem .t{left:10px;top:50%}#gc-xem .s{right:10px;top:50%}
+#gc-xem p{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#dfe8ea;font-size:14px;margin:0}
 .tl i{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:20px}
 .tl b{display:block;font-size:14.5px;line-height:1.35;padding-right:34px}.tl small{display:block;color:var(--nhat);font-size:12px}
 .tl em{position:absolute;top:10px;right:10px;font-style:normal;font-size:11px;background:var(--p3);color:var(--p3c);border-radius:99px;padding:1px 8px;font-weight:700}
@@ -220,7 +229,7 @@ const MAU_AV = ['p2', 'p1', 'p3', 'p4'];
 const TEN_THIEU = { sdt: 'SĐT', email: 'Gmail', ngay_sinh: 'ngày sinh' };
 const NHUNG = window.top !== window && new URLSearchParams(location.search).has('nhung'); /* đang mở trong lớp phủ của trang chủ */
 const baoCha = m => { try { parent.postMessage({ gyLop: m }, location.origin); } catch (e) { } };
-let VCH = null, ST = null, XEM_TRUOC = false, KQ = null, D = null, MA = '', TAB = 'tq', LOC = 'all', LOC_TL = 'all', TIM = '', HS_CHON = null, TOI = null;
+let GC = null, VCH = null, ST = null, XEM_TRUOC = false, KQ = null, D = null, MA = '', TAB = 'tq', LOC = 'all', LOC_TL = 'all', TIM = '', HS_CHON = null, TOI = null;
 
 async function goiHam(ten, than) {
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${ten}`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(than) });
@@ -254,6 +263,7 @@ async function tai(ma) {
     else { const t = lsDoc(khoaToi, null); TOI = t === 0 || hvIds.includes(t) ? t : hvIds.length === 1 ? hvIds[0] : null; }
     KQ = null; try { KQ = await goiHam('xem_bai_lam', { p_ma: ma }); } catch (e) { KQ = null; }
     ST = null; try { ST = await goiHam('xem_so_tu', { p_ma: ma }); } catch (e) { ST = null; }
+    GC = null; try { GC = await goiHam('xem_ghi_chu', { p_ma: ma }); } catch (e) { GC = null; }
     VCH = null; try { VCH = await goiHam('xem_voucher', { p_ma: ma }); } catch (e) { VCH = null; }
     history.replaceState(null, '', `?ma=${ma}${NHUNG ? '&nhung=1' : ''}`);
     document.title = `${d.lop} · Guangyu Hanyu`;
@@ -356,7 +366,7 @@ function veLich(X0) {
   const ttCua = b => b.tt === 'nghi' ? `<span class="tt nghi">Nghỉ</span>` : b.tt === 'da_day' ? '<span class="tt da">✓ Đã học</span>' : b.qua ? '<span class="tt da">Đã học · chờ cập nhật</span>' : b === toi0 ? '<span class="tt toi">Buổi tới</span>' : '<span class="tt sap">Sắp tới</span>';
   const dong = b => {
     const nd = b.tt === 'nghi' ? `Nghỉ${b.lydo ? ': ' + esc(b.lydo) : ''}` : b.nd ? esc(b.nd) : `<span class="trong">${b.tt === 'da_day' || b.qua ? '—' : 'Sắp học'}</span>`;
-    const lk = lienKet(b), coCt = b.bt || lk;
+    const gn = b.tt === 'nghi' ? 0 : gcCua(b.ngay).length, lk = lienKet(b) + (gn ? `<a class="lk" href="#gc-${b.ngay}" data-gc-ngay="${b.ngay}">🖊 Ghi chú của Thầy (${gn} trang)</a>` : ''), coCt = b.bt || lk;
     return `<tr class="${b === toi0 ? 'toi' : ''} ${b.tt === 'nghi' ? 'nghi' : ''}"><td class="so">${b.so || '–'}</td><td class="ngay">${thuNgay(b.ngay)}${k && k.theo_gio && b.tt !== 'nghi' ? `<br><small class="mo">${tlChu(b.phut)}</small>` : ''}</td><td class="an-dt">${b.gio ? `${b.gio}–${gioKet(b.gio, b.phut)}` : '—'}</td><td>${nd}</td><td class="an-dt">${b.bt ? esc(b.bt) : '—'}</td><td class="an-dt">${lk || '—'}</td><td>${ttCua(b)}</td></tr>
       ${coCt ? `<tr class="ct ${b === toi0 ? 'toi' : ''}"><td></td><td colspan="3">${b.bt ? `📝 ${esc(b.bt)}<br>` : ''}${lk}</td></tr>` : ''}`;
   };
@@ -460,9 +470,30 @@ function luoiTL(X) {
   return `<div class="tl">${ds.map(t => { const L = LOAI_TL[t.loai] || LOAI_TL.khac, b = t.buoi ? X.bs.find(x => x.id === t.buoi) : null;
     return `<a href="${esc(t.url)}" target="_blank" rel="noopener"><i style="background:var(--${L[2]})">${L[0]}</i><div><b>${esc(t.ten)}</b><small>${L[1]}${t.ghi ? ' · ' + esc(t.ghi) : ''}</small>${b ? `<small>📎 Buổi ${b.so || ''} · ${thuNgay(b.ngay)}</small>` : ''}</div>${t.moi ? '<em>Mới</em>' : ''}</a>`; }).join('')}</div>`;
 }
+/* ghi chú Thầy viết trực tiếp lên trang bài giảng trong buổi học (gửi bằng nút 📤) */
+const gcAnh = g => `${SB_URL}/storage/v1/object/public/ghi-chu/${g.anh.split('/').map(encodeURIComponent).join('/')}`;
+function gcCua(ngay) { return (Array.isArray(GC) ? GC : []).filter(g => g.ngay === ngay); }
+function veGC(X) {
+  if (!Array.isArray(GC) || !GC.length) return '';
+  const ngays = [...new Set(GC.map(g => g.ngay))].sort().reverse();
+  return `<div class="the mat"><h2>🖊 Ghi chú bài giảng <span class="phu">Thầy viết trong buổi học · bấm ảnh để xem to</span></h2>
+    ${ngays.map(n => { const ds = gcCua(n), b = X.bs.find(x => x.ngay === n && x.tt !== 'nghi'), td = [...new Set(ds.map(g => g.tieu_de).filter(Boolean))].join(' · ');
+      return `<div class="gc-ngay" id="gc-${n}">${b && b.so ? 'Buổi ' + b.so + ' · ' : ''}${thuNgay(n)}<small>${esc(td)}</small></div>
+      <div class="gc-luoi">${ds.map(g => `<button data-gc="${GC.indexOf(g)}" aria-label="Xem ảnh ghi chú"><img loading="lazy" src="${gcAnh(g)}" alt=""></button>`).join('')}</div>`; }).join('')}</div>`;
+}
+function xemGC(i) {
+  const ds = GC || []; if (!ds[i]) return;
+  let o = $('#gc-xem'); if (!o) { o = document.createElement('div'); o.id = 'gc-xem'; document.body.appendChild(o); }
+  const g = ds[i];
+  o.innerHTML = `<img src="${gcAnh(g)}" alt=""><button class="x" data-gcx>×</button>${i > 0 ? `<button class="t" data-gci="${i - 1}">‹</button>` : ''}${i < ds.length - 1 ? `<button class="s" data-gci="${i + 1}">›</button>` : ''}<p>${thuNgay(g.ngay)}${g.tieu_de ? ' · ' + esc(g.tieu_de) : ''} · ${i + 1}/${ds.length}</p>`;
+  o.onclick = e => { const n = e.target.closest('[data-gci]'); if (n) return xemGC(+n.dataset.gci); if (e.target === o || e.target.closest('[data-gcx]')) o.remove(); };
+  let x0 = null; o.ontouchstart = e => { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; };
+  o.ontouchend = e => { if (x0 == null) return; const d = e.changedTouches[0].clientX - x0; if (Math.abs(d) > 60) xemGC(i + (d < 0 ? 1 : -1)); };
+}
+addEventListener('keydown', e => { const o = $('#gc-xem'); if (!o) return; if (e.key === 'Escape') o.remove(); const n = o.querySelector(e.key === 'ArrowRight' ? '.s' : e.key === 'ArrowLeft' ? '.t' : 'x'); if (n) n.click(); });
 function veTL(X) {
   const co = Object.keys(LOAI_TL).filter(l => X.tl.some(t => t.loai === l));
-  return `<div class="the mat"><h2>📚 Kho tài liệu <span class="phu">Thầy chọn cho lớp</span></h2>
+  return `${veGC(X)}<div class="the mat"><h2>📚 Kho tài liệu <span class="phu">Thầy chọn cho lớp</span></h2>
     ${X.tl.length > 4 ? `<input class="tim" id="o-tim" placeholder="🔍 Tìm tài liệu…" value="${esc(TIM)}">` : ''}
     ${co.length > 1 ? `<div class="loc"><button data-loc-tl="all" class="${LOC_TL === 'all' ? 'on' : ''}">Tất cả</button>${co.map(l => `<button data-loc-tl="${l}" class="${LOC_TL === l ? 'on' : ''}">${LOAI_TL[l][0]} ${LOAI_TL[l][1]}</button>`).join('')}</div>` : ''}
     <div id="tl-luoi">${luoiTL(X)}</div></div>`;
@@ -544,6 +575,8 @@ document.addEventListener('click', async e => {
   const dt = t.closest('.the[data-t]'); if (dt) return doiTab(dt.dataset.t);
   if (t.closest('[data-kt]')) { XEM_TRUOC = !XEM_TRUOC; LOC = 'all'; return ve(); }
   const di = t.closest('[data-di]'); if (di) return doiTab(di.dataset.di);
+  const gx = t.closest('[data-gc]'); if (gx) return xemGC(+gx.dataset.gc);
+  const gg = t.closest('[data-gc-ngay]'); if (gg) { e.preventDefault(); doiTab('tl'); setTimeout(() => { const el = document.getElementById('gc-' + gg.dataset.gcNgay); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350); return; }
   if (t.closest('[data-dong-phu]')) return baoCha('dong');
   if (t.closest('[data-mo-ct]')) return $('#dau').classList.toggle('mo');
   const l = t.closest('[data-loc]'); if (l) { LOC = l.dataset.loc; return ve(); }
