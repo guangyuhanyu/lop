@@ -218,7 +218,8 @@
     return '<div class="section"><div class="section-head"><div class="num">' + so + '</div><h2>' + ten + '</h2><div class="skill">' + ky + '</div></div>' +
       '<div class="section-body"><p class="instruction">' + huong + '</p>' + noiDung + '</div></div>';
   }
-  var KEYS = [], NHAN = {}, so = 0, html = '';
+  var KEYS = [], NHAN = {}, CAU = {}, so = 0, html = '';
+  function sach(x) { return tron(x || '').replace(/\s+/g, ' ').replace(/‖/g, '|').trim(); }
 
   function veNguoi() {
     var box = $('#lnWho'); if (!box) return;
@@ -233,7 +234,7 @@
     html += phan(so, 'Nhìn tranh và nói', '🖼 Nói · Từ vựng',
       B.tranh_huongdan || 'Nhìn tranh, dùng những từ đã học để nói về người và đồ vật trong tranh. Bấm <b>💡 Gợi ý từ</b> nếu chưa nhớ từ, <b>🧭 Dàn bài</b> để biết nên nói theo thứ tự nào. Chuẩn bị xong bấm <b>🎙 Ghi âm</b>.',
       B.tranh.map(function (t, i) {
-        var key = 'tranh' + (i + 1); KEYS.push(key); NHAN[key] = 'Tranh ' + (i + 1);
+        var key = 'tranh' + (i + 1); KEYS.push(key); NHAN[key] = 'Tranh ' + (i + 1); CAU[key] = [sach(t.ten), sach(t.yeuCau)].filter(Boolean).join(' — ');
         return '<div class="ln-item"><div class="ln-top"><span class="ln-so">Tranh ' + (i + 1) + '</span><span class="ln-ten">' + rb(t.ten) + '</span><span class="ln-tick">✓ Đã ghi âm</span></div>' +
           '<div class="ln-anh">' + (t.anh ? '<img src="' + esc(t.anh) + '" alt="' + esc(tron(t.ten)) + '" loading="lazy" data-cho="' + i + '">' : '') +
           '<div class="cho"' + (t.anh ? ' style="display:none"' : '') + '><b>🖼 Tranh đang cập nhật</b>' + esc(t.moTa || '') + '</div></div>' +
@@ -253,7 +254,7 @@
     html += phan(so, hoi ? 'Nghe câu hỏi và trả lời' : 'Nghe câu và nói lại', '🎧 Nghe · 🗣 Nói',
       B.cau_huongdan || hoi && 'Câu hỏi không hiện chữ. Bấm <b>🔊 Nghe câu hỏi</b> (nghe lại bao nhiêu lần cũng được, <b>🐢 Chậm</b> để nghe chậm), rồi bấm <b>🎙 Ghi âm</b> và <b>trả lời thành 2–3 câu</b> về chính anh/chị/bạn, cố gắng dùng ngữ pháp của bài. Chưa biết nói thế nào thì bấm <b>💡 Gợi ý</b>.' || 'Câu không hiện chữ. Bấm <b>🔊 Nghe</b> (nghe lại bao nhiêu lần cũng được, <b>🐢 Chậm</b> để nghe chậm), rồi bấm <b>🎙 Ghi âm</b> và nói lại đúng câu vừa nghe. Nghe chưa ra thì bấm <b>💡 Gợi ý</b>.',
       B.cau.map(function (c, i) {
-        var key = 'cau' + (i + 1); KEYS.push(key); NHAN[key] = 'Câu ' + (i + 1);
+        var key = 'cau' + (i + 1); KEYS.push(key); NHAN[key] = 'Câu ' + (i + 1); CAU[key] = sach(c.zh);
         return '<div class="ln-item"><div class="ln-top"><span class="ln-so">Câu ' + (i + 1) + '</span>' + (c.nhom ? '<span class="ln-vi">' + rb(c.nhom) + '</span>' : '') + '<span class="ln-tick">✓ Đã ghi âm</span></div>' +
           '<div class="ln-hang"><button type="button" class="ln-btn chinh" data-nghe="' + i + '">🔊 Nghe' + (hoi ? ' câu hỏi' : '') + '</button><button type="button" class="ln-btn" data-nghe="' + i + '" data-cham="1" title="Nghe chậm">🐢 Chậm</button>' + ((c.tu || []).length || c.goiY || c.mau ? '<button type="button" class="ln-btn" data-mo="c' + i + '">💡 ' + (hoi ? 'Gợi ý' : (c.tu || []).length ? 'Từ gợi ý' : 'Gợi ý') + '</button>' : '') + '</div>' +
           ((c.tu || []).length || c.goiY || c.mau ? '<div class="ln-mau" id="c' + i + '">' + ((c.tu || []).length ? '<div class="ln-chips">' + c.tu.map(function (x) { return chip(x); }).join('') + '</div>' : '') + (c.mau ? cauMau(c.mau) : '') + (c.goiY ? '<div class="ln-vi" style="font-size:14px">' + rb(c.goiY) + '</div>' : '') + '</div>' : '') +
@@ -370,7 +371,8 @@
       b64(r.blob).then(function (data) {
         return guiLai({ name: HV.ten, ma: HV.ma, lesson: baiTen, file: (HV.ten || 'hv').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').replace(/[^A-Za-z0-9]+/g, '-') + '_' + (B.sach || '') + '-B' + B.bai + '_' + k + '_' + stamp + '.' + ext, mime: r.mime, data: data });
       }).then(function (j) {
-        recs.push({ nhan: NHAN[k], url: j.url }); i++;
+        var cau = k === 'detai' && (B.de || [])[deChon] ? [sach(B.de[deChon].ten), sach(B.de[deChon].zh)].filter(Boolean).join('：') : CAU[k];
+        recs.push({ nhan: NHAN[k] + (cau ? ' ‖ ' + cau.slice(0, 200) : ''), url: j.url }); i++;
         lop.firstChild.style.width = Math.round(i / (ds.length + 1) * 100) + '%';
         tiep();
       }).catch(function () {
