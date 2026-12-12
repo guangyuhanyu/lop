@@ -115,6 +115,8 @@ details.luu summary::after{content:' ▾';color:var(--nhat)}
 .tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .tl a{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--vien);border-radius:16px;padding:14px;text-decoration:none;color:var(--muc);transition:transform .2s,box-shadow .2s;position:relative}
 .tl a:hover{transform:translateY(-3px);box-shadow:0 12px 22px -14px rgba(0,0,0,.35)}
+.td-hang{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:2px}.td-hang b{font-size:20px;color:var(--chinh-dam)}.td-hang span{color:var(--nhat);font-size:13.5px}
+.td-thanh{height:10px;border-radius:99px;background:#ece5d6;overflow:hidden;margin-top:8px}.td-thanh i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--chinh),var(--chinh-dam))}
 .gc-ngay{margin:14px 0 6px;font-weight:700;color:var(--muc)}.gc-ngay small{font-weight:400;color:#7a8a8f;margin-left:6px}
 .gc-luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .gc-luoi button{padding:0;border:1px solid var(--vien);border-radius:12px;overflow:hidden;background:#fff;cursor:zoom-in;aspect-ratio:16/10}
@@ -327,6 +329,33 @@ function ve() {
   baoCha('san');
 }
 
+/* tiến độ giáo trình: lấy số bài lớn nhất đã dạy (nội dung buổi, link bài giảng, ghi chú bài giảng Thầy gửi) */
+function gtLop(td) {
+  td = String(td || ''); let m;
+  if ((m = td.match(/HSK 3\.0\D*(\d)/))) { const b = [15, 15, 18, 20][m[1] - 1]; return b ? { ten: `HSK ${m[1]}`, a: 1, b } : null; }
+  if ((m = td.match(/HSK 2\.0\D*(\d)/))) { const b = [15, 15, 20, 20, 36, 40][m[1] - 1]; return b ? { ten: `HSK ${m[1]} (2.0)`, a: 1, b } : null; }
+  if ((m = td.match(/Quyển\s*(\d)/))) { const r = [[1, 15], [16, 30], [1, 12], [13, 24], [1, 20]][m[1] - 1]; return r ? { ten: `Cấp tốc Q${m[1]}`, a: r[0], b: r[1] } : null; }
+  return null;
+}
+const SO_HAN = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+function soBaiTu(t) {
+  t = String(t || ''); let m;
+  if ((m = t.match(/(?:Bài|bài|Bai|bai)[\s_-]*(\d{1,2})(?!\d)/))) return +m[1];
+  if ((m = t.match(/第\s*([一二三四五六七八九十]{1,3}|\d{1,2})\s*课/))) { const x = m[1]; if (/\d/.test(x)) return +x; return x.length === 1 ? SO_HAN[x] : x[0] === '十' ? 10 + (SO_HAN[x[1]] || 0) : SO_HAN[x[0]] * 10 + (SO_HAN[x[2]] || 0); }
+  return 0;
+}
+function veTienDo(X) {
+  const gt = gtLop(D.trinh_do); if (!gt) return '';
+  const hn = homNay(), ds = [...(D.khoa_truoc && D.khoa_truoc.buoi || []), ...X.bs].filter(b => b.tt === 'da_day' || (b.ngay <= hn && b.tt !== 'nghi' && b.qua));
+  let n = 0; const xet = t => { const v = soBaiTu(t); if (v >= gt.a && v <= gt.b && v > n) n = v; };
+  ds.forEach(b => { xet(b.nd); xet(b.link); xet(b.bg); }); (Array.isArray(GC) ? GC : []).forEach(g => xet(g.tieu_de));
+  if (!n) return '';
+  const tong = gt.b - gt.a + 1, da = n - gt.a + 1, p = Math.round(da / tong * 100);
+  return `<div class="the mat td-gt"><h2>📖 Tiến độ giáo trình <span class="phu">${esc(gt.ten)}</span></h2>
+    <div class="td-hang"><b>Bài ${n}</b><span>${da}/${tong} bài · ${p}%</span></div>
+    <div class="td-thanh"><i style="width:${p}%"></i></div>
+    <p class="mo nho" style="margin:6px 0 0">${da >= tong ? 'Đã học tới bài cuối của quyển 🎉' : `Còn ${tong - da} bài nữa là xong ${esc(gt.ten)}.`}</p></div>`;
+}
 function veTQ(X) {
   const d = D, k = d.khoa, bt0 = X.toi[0];
   if (!k) return `<div class="the mat"><p class="mo">Lớp chưa có khoá học.</p></div>`;
@@ -341,6 +370,7 @@ function veTQ(X) {
     <div class="o p3"><i class="bieu">🔔</i><span>Buổi tới</span><b>${bt0 ? thuNgay(bt0.ngay) : '—'}</b><small>${bt0 ? `${bt0.gio || ''}${bt0.gio ? ' · ' : ''}${tlChu(bt0.phut)}` : 'Thầy chưa xếp lịch'}</small></div>
     <div class="o ${k.hp.xong ? 'p2' : 'no'}"><i class="bieu">💰</i><span>Học phí</span><b>${k.hp.xong ? 'Đã đóng' : 'Chưa đủ'}</b><small>${esc(k.hp.chu.replace(/^Đã nhận ✓\s*/, '✓ '))}</small></div>
     <div class="o p4 bam" data-di="tl"><i class="bieu">📚</i><span>Tài liệu</span><b>${X.tl.length} tài liệu</b><small>${nMoi ? `${nMoi} mới · ` : ''}xem kho →</small></div></div>`;
+  h += veTienDo(X);
   if (k.sau) h += `<div class="nhac">🌿 Khoá học sắp hoàn thành. Khoá tiếp theo: <b>${k.theo_gio ? gioChu(k.sau.so * k.sau.tl) : `${k.sau.so} buổi × ${tlChu(k.sau.tl)}`} · ${esc(k.sau.hp)}</b>${d.loai === 'nhom' || (d.hoc_vien || []).length > 1 ? ' (cả nhóm)' : ''}. Anh/chị/bạn chuyển khoản trước buổi đầu của khoá mới giúp Thầy nhé.</div>`;
   const ba = X.toi.slice(0, 3);
   h += `<div class="hai"><div class="the mat"><h2>📅 ${ba.length > 1 ? `${ba.length} buổi sắp tới` : 'Buổi sắp tới'} <span class="phu bam" data-di="lich">Xem cả lịch →</span></h2>
