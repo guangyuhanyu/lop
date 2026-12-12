@@ -117,6 +117,7 @@ details.luu summary::after{content:' ▾';color:var(--nhat)}
 .tl a:hover{transform:translateY(-3px);box-shadow:0 12px 22px -14px rgba(0,0,0,.35)}
 .nx-am{margin-top:8px;display:flex;flex-direction:column;gap:4px}.nx-am span{font-size:13px;color:var(--nhat)}.nx-am audio{width:100%;height:40px}
 @media (max-width:760px){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px !important}}
+.ss-hang{display:flex;gap:16px;align-items:center}.ss-vong{width:92px;height:92px;flex:none}.ss-chu{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.ss-chu b{font-size:17px}.ss-chu small{color:var(--nhat);font-size:13px}.ss-bieu{width:100%;height:64px;margin-top:6px}.ss-chu-thich{font-size:11.5px!important}
 .td-hang{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:2px}.td-hang b{font-size:20px;color:var(--chinh-dam)}.td-hang span{color:var(--nhat);font-size:13.5px}
 .td-thanh{height:10px;border-radius:99px;background:#ece5d6;overflow:hidden;margin-top:8px}.td-thanh i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--chinh),var(--chinh-dam))}
 .gc-ngay{margin:14px 0 6px;font-weight:700;color:var(--muc)}.gc-ngay small{font-weight:400;color:#7a8a8f;margin-left:6px}
@@ -353,6 +354,23 @@ function nxHtml(t) {
   const c = chu.join('\n').trim();
   return (c ? `<p>${esc(c).replace(/\n/g, '<br>')}</p>` : '') + am.map(u => `<div class="nx-am"><span>🎙 Thầy sửa bằng giọng nói</span><audio controls preload="metadata" src="${esc(u)}"></audio></div>`).join('');
 }
+/* (40) Sẵn sàng thi HSK = ½ tiến độ giáo trình + ½ điểm trung bình 5 bài luyện tập gần nhất */
+function diemPT(d) { const m = String(d || '').match(/(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/); if (!m) return null; const a = +m[1].replace(',', '.'), b = +m[2].replace(',', '.'); return b > 0 ? Math.max(0, Math.min(100, a / b * 100)) : null; }
+function veSanSang(gt, tienDo) {
+  if (!/^HSK/.test(gt.ten)) return '';
+  const ds = (Array.isArray(KQ) ? KQ : []).map(k => ({ p: diemPT(k.diem), ngay: k.ngay || '', bai: k.bai })).filter(x => x.p != null).reverse();   // cũ → mới
+  const gan = ds.slice(-5), tb = gan.length ? gan.reduce((s, x) => s + x.p, 0) / gan.length : null;
+  const ss = Math.round(tb == null ? tienDo : tienDo * .5 + tb * .5);
+  const muc = ss >= 85 ? ['Sẵn sàng đăng ký thi', '#3c8a55'] : ss >= 65 ? ['Gần sẵn sàng', '#A9792B'] : ss >= 40 ? ['Đang tiến bộ', '#56707A'] : ['Mới bắt đầu', '#9C8E70'];
+  const R = 34, C = 2 * Math.PI * R;
+  const d12 = ds.slice(-12), W = 260, H = 70;
+  const duong = d12.length > 1 ? d12.map((x, i) => `${(i / (d12.length - 1) * W).toFixed(1)},${(H - x.p / 100 * (H - 8) - 4).toFixed(1)}`).join(' ') : '';
+  return `<div class="the mat ss-the"><h2>🎯 Sẵn sàng thi ${esc(gt.ten.replace(' (2.0)', ''))} <span class="phu">ước tính</span></h2>
+    <div class="ss-hang"><svg class="ss-vong" viewBox="0 0 80 80"><circle cx="40" cy="40" r="${R}" fill="none" stroke="#ece5d6" stroke-width="8"/><circle cx="40" cy="40" r="${R}" fill="none" stroke="${muc[1]}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C * ss / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 40 40)"/><text x="40" y="46" text-anchor="middle" font-size="19" font-weight="700" fill="${muc[1]}">${ss}%</text></svg>
+      <div class="ss-chu"><b style="color:${muc[1]}">${muc[0]}</b><small>Tiến độ giáo trình ${tienDo}%${tb != null ? ` · điểm TB ${gan.length} bài gần nhất ${Math.round(tb)}%` : ' · chưa có bài luyện tập để tính điểm'}</small>
+      ${duong ? `<svg class="ss-bieu" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${H - .8 * (H - 8) - 4}" y2="${H - .8 * (H - 8) - 4}" stroke="#d9ccad" stroke-dasharray="3 3"/><polyline points="${duong}" fill="none" stroke="var(--chinh)" stroke-width="2.2" stroke-linejoin="round"/>${d12.map((x, i) => `<circle cx="${(i / (d12.length - 1) * W).toFixed(1)}" cy="${(H - x.p / 100 * (H - 8) - 4).toFixed(1)}" r="2.6" fill="var(--chinh)"/>`).join('')}</svg><small class="ss-chu-thich">Điểm ${d12.length} bài gần nhất · vạch đứt = 80%</small>` : ''}</div></div>
+    <p class="mo nho" style="margin:8px 0 0">${ss >= 85 ? 'Bạn có thể bàn với Thầy chọn ngày thi 🎉' : tb != null && tb < 70 ? 'Mẹo: làm lại các bài luyện tập điểm thấp và ôn sổ từ để tăng điểm nhanh.' : 'Học đều + làm đủ bài luyện tập sau mỗi buổi là con số này tăng đều.'}</p></div>`;
+}
 function veTienDo(X) {
   const gt = gtLop(D.trinh_do); if (!gt) return '';
   const hn = homNay(), ds = [...(D.khoa_truoc && D.khoa_truoc.buoi || []), ...X.bs].filter(b => b.tt === 'da_day' || (b.ngay <= hn && b.tt !== 'nghi' && b.qua));
@@ -360,7 +378,7 @@ function veTienDo(X) {
   ds.forEach(b => { xet(b.nd); xet(b.link); xet(b.bg); }); (Array.isArray(GC) ? GC : []).forEach(g => xet(g.tieu_de));
   if (!n) return '';
   const tong = gt.b - gt.a + 1, da = n - gt.a + 1, p = Math.round(da / tong * 100);
-  return `<div class="the mat td-gt"><h2>📖 Tiến độ giáo trình <span class="phu">${esc(gt.ten)}</span></h2>
+  return veSanSang(gt, p) + `<div class="the mat td-gt"><h2>📖 Tiến độ giáo trình <span class="phu">${esc(gt.ten)}</span></h2>
     <div class="td-hang"><b>Bài ${n}</b><span>${da}/${tong} bài · ${p}%</span></div>
     <div class="td-thanh"><i style="width:${p}%"></i></div>
     <p class="mo nho" style="margin:6px 0 0">${da >= tong ? 'Đã học tới bài cuối của quyển 🎉' : `Còn ${tong - da} bài nữa là xong ${esc(gt.ten)}.`}</p></div>`;
