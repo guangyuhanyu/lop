@@ -229,7 +229,7 @@ const gioKet = (g, p) => { if (!g || !p) return ''; const [h, m] = g.split(':').
 const toast = t => { const n = document.createElement('div'); n.className = 'toast'; n.textContent = t; document.body.appendChild(n); setTimeout(() => { n.style.opacity = 0; setTimeout(() => n.remove(), 400); }, 2600); };
 const lsDoc = (k, md) => { try { return JSON.parse(localStorage.getItem(k)) ?? md; } catch (e) { return md; } };
 const lsGhi = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
-const LOAI_TL = { gt: ['📘', 'Giáo trình', 'p1'], audio: ['🎧', 'Audio', 'p2'], tv: ['🗂', 'Từ vựng', 'p3'], de: ['📝', 'Đề luyện', 'p4'], video: ['🎬', 'Video', 'p1'], khac: ['📎', 'Khác', 'p2'] };
+const LOAI_TL = { note: ['🖊', 'Bài note', 'p3'], gt: ['📘', 'Giáo trình', 'p1'], audio: ['🎧', 'Audio', 'p2'], tv: ['🗂', 'Từ vựng', 'p3'], de: ['📝', 'Đề luyện', 'p4'], video: ['🎬', 'Video', 'p1'], khac: ['📎', 'Khác', 'p2'] };
 const MAU_AV = ['p2', 'p1', 'p3', 'p4'];
 const TEN_THIEU = { sdt: 'SĐT', email: 'Gmail', ngay_sinh: 'ngày sinh' };
 const NHUNG = window.top !== window && new URLSearchParams(location.search).has('nhung'); /* đang mở trong lớp phủ của trang chủ */
