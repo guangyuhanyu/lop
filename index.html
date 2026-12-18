@@ -445,6 +445,7 @@ function veKQ() {
   if (!rieng) return `<div class="the mat"><h2>📊 Kết quả bài làm</h2><p class="mo nho" style="margin:0">Chọn tên mình ở mục <b>“Bạn là ai trong lớp?”</b> (trang Tổng quan) để xem điểm từng bài và lời sửa của Thầy dành riêng cho anh/chị/bạn.</p></div>`;
   if (!Array.isArray(KQ)) return '';
   return `<div class="the mat"><h2>📊 Kết quả bài làm <span class="phu">${KQ.length ? KQ.length + ' bài gần đây' : ''}</span></h2>
+    ${(D.hoc_vien || []).length > 1 && !/^\d{8}$/.test(MA) && TOI ? `<p class="mo nho" style="margin:0 0 8px">Đang xem của <b>${esc(((D.hoc_vien || []).find(h => h.id === TOI) || {}).ten || 'bạn')}</b> · <button class="nut nho" data-doi-toi>Đổi người</button></p>` : ''}
     ${KQ.length ? KQ.map((k, i) => {
       const moi = k.nx && k.nx_luc && Date.now() - Date.parse(k.nx_luc) < 7 * 864e5;
       return `<details class="kq" ${i < 2 && k.nx ? 'open' : ''}><summary><div><b>${esc(k.sach || '')} · ${esc((k.bai || '').split('·')[0].trim())}</b><small>${esc(k.tg || '')}</small></div>
@@ -646,6 +647,7 @@ document.addEventListener('click', async e => {
   const lt = t.closest('[data-loc-tl]'); if (lt) { LOC_TL = lt.dataset.locTl; return ve(); }
   const ai = t.closest('[data-hs-ai]'); if (ai) { HS_CHON = Number(ai.dataset.hsAi); TAB = 'hs'; $('#dau') && $('#dau').classList.remove('mo'); ve(); scrollTo({ top: 0 }); setTimeout(() => { const f = $('#f-hs'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 60); return; }
   if (t.closest('[data-hs-dong]')) { HS_CHON = null; return ve(); }
+  if (t.closest('[data-doi-toi]')) { TOI = null; KQ = null; lsGhi('gy_toi_' + (D.ma_lop_tc || MA), null); TAB = 'tq'; ve(); scrollTo({ top: 0 }); return; }
   const toi = t.closest('[data-toi]'); if (toi) { TOI = Number(toi.dataset.toi); lsGhi('gy_toi_' + (D.ma_lop_tc || MA), TOI); if (TOI) toast('Chào ' + (((D.hoc_vien || []).find(h => h.id === TOI) || {}).ten || 'bạn') + ' 👋'); ve(); taiKQ().then(ve); return; }
   const sl = t.closest('[data-sang-lop]'); if (sl) { TAB = 'tq'; return tai(sl.dataset.sangLop); }
   if (t.closest('[data-an-cai]')) { lsGhi('gy_an_cai', true); return ve(); }
