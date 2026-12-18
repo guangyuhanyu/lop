@@ -256,6 +256,12 @@ function veVao(loi) {
   o.addEventListener('keydown', e => { if (e.key === 'Enter') $('#nut-vao').click(); });
   $('#nut-vao').onclick = () => tai(sachMa(o.value));
 }
+/* kết quả bài làm: vào bằng mã lớp nhóm thì lấy theo tên bạn đã chọn ("Bạn là ai trong lớp?") */
+async function taiKQ() {
+  KQ = null;
+  try { KQ = await goiHam('xem_bai_lam', TOI ? { p_ma: MA, p_hv: TOI } : { p_ma: MA }); }
+  catch (e) { try { KQ = await goiHam('xem_bai_lam', { p_ma: MA }); } catch (e2) { KQ = null; } }   // chưa chạy SQL 25 → dùng bản cũ
+}
 async function tai(ma) {
   if (ma.length !== 8) return veVao('Mã gồm 8 ký tự (mã học viên là 8 chữ số), Thầy gửi trong tin nhắn Zalo.');
   if (!D) $('#khung').innerHTML = '<section class="the mat vao"><p class="mo">Đang tải lớp học…</p></section>';
@@ -266,7 +272,7 @@ async function tai(ma) {
     const khoaToi = 'gy_toi_' + (d.ma_lop_tc || ma), hvIds = (d.hoc_vien || []).map(h => h.id);
     if (d.toi) { TOI = d.toi; lsGhi(khoaToi, d.toi); }
     else { const t = lsDoc(khoaToi, null); TOI = t === 0 || hvIds.includes(t) ? t : hvIds.length === 1 ? hvIds[0] : null; }
-    KQ = null; try { KQ = await goiHam('xem_bai_lam', { p_ma: ma }); } catch (e) { KQ = null; }
+    await taiKQ();
     ST = null; try { ST = await goiHam('xem_so_tu', { p_ma: ma }); } catch (e) { ST = null; }
     GC = null; try { GC = await goiHam('xem_ghi_chu', { p_ma: ma }); } catch (e) { GC = null; }
     VCH = null; try { VCH = await goiHam('xem_voucher', { p_ma: ma }); } catch (e) { VCH = null; }
@@ -435,8 +441,8 @@ function veLich(X0) {
 
 /* kết quả bài làm trên web bài giảng + nhận xét của Thầy (chỉ khi vào bằng mã học viên 8 số) */
 function veKQ() {
-  const rieng = /^\d{8}$/.test(MA) || (D && (D.hoc_vien || []).length === 1);
-  if (!rieng) return `<div class="the mat"><h2>📊 Kết quả bài làm</h2><p class="mo nho" style="margin:0">Vào trang bằng <b>mã học viên 8 số</b> (mã mở bài giảng) để xem điểm từng bài và lời sửa của Thầy dành riêng cho anh/chị/bạn.</p></div>`;
+  const rieng = /^\d{8}$/.test(MA) || (D && (D.hoc_vien || []).length === 1) || !!TOI;
+  if (!rieng) return `<div class="the mat"><h2>📊 Kết quả bài làm</h2><p class="mo nho" style="margin:0">Chọn tên mình ở mục <b>“Bạn là ai trong lớp?”</b> (trang Tổng quan) để xem điểm từng bài và lời sửa của Thầy dành riêng cho anh/chị/bạn.</p></div>`;
   if (!Array.isArray(KQ)) return '';
   return `<div class="the mat"><h2>📊 Kết quả bài làm <span class="phu">${KQ.length ? KQ.length + ' bài gần đây' : ''}</span></h2>
     ${KQ.length ? KQ.map((k, i) => {
@@ -640,7 +646,7 @@ document.addEventListener('click', async e => {
   const lt = t.closest('[data-loc-tl]'); if (lt) { LOC_TL = lt.dataset.locTl; return ve(); }
   const ai = t.closest('[data-hs-ai]'); if (ai) { HS_CHON = Number(ai.dataset.hsAi); TAB = 'hs'; $('#dau') && $('#dau').classList.remove('mo'); ve(); scrollTo({ top: 0 }); setTimeout(() => { const f = $('#f-hs'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 60); return; }
   if (t.closest('[data-hs-dong]')) { HS_CHON = null; return ve(); }
-  const toi = t.closest('[data-toi]'); if (toi) { TOI = Number(toi.dataset.toi); lsGhi('gy_toi_' + (D.ma_lop_tc || MA), TOI); if (TOI) toast('Chào ' + (((D.hoc_vien || []).find(h => h.id === TOI) || {}).ten || 'bạn') + ' 👋'); return ve(); }
+  const toi = t.closest('[data-toi]'); if (toi) { TOI = Number(toi.dataset.toi); lsGhi('gy_toi_' + (D.ma_lop_tc || MA), TOI); if (TOI) toast('Chào ' + (((D.hoc_vien || []).find(h => h.id === TOI) || {}).ten || 'bạn') + ' 👋'); ve(); taiKQ().then(ve); return; }
   const sl = t.closest('[data-sang-lop]'); if (sl) { TAB = 'tq'; return tai(sl.dataset.sangLop); }
   if (t.closest('[data-an-cai]')) { lsGhi('gy_an_cai', true); return ve(); }
   if (t.closest('[data-cai]') && NHAC_CAI) { NHAC_CAI.prompt(); await NHAC_CAI.userChoice.catch(() => { }); NHAC_CAI = null; return ve(); }
