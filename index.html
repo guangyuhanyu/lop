@@ -338,7 +338,8 @@ function moThiepSN(ep) {
 }
 function theSN() {
   if (!SN || SN.da_dung) return '';
-  return `<div class="the mat sn-the bam" data-sn-mo style="cursor:pointer"><h2 style="margin:0">🎂 Quà sinh nhật của bạn</h2><p class="mo nho" style="margin:4px 0 0">Giảm <b>${SN.pt}%</b> học phí khoá tiếp theo · dùng đến ${ngayVN(SN.han)}. Khi đăng ký khoá mới, Thầy sẽ trừ giúp bạn. Bấm để xem lại thiệp.</p></div>`;
+  const ten = String(SN.ten || ''), co = /^(anh|chị|cô|chú|em|bạn)\s/i.test(ten), goi = !ten ? 'bạn' : co ? ten[0].toLowerCase() + ten.slice(1) : 'bạn ' + ten;
+  return `<div class="the mat sn-the bam" data-sn-mo style="cursor:pointer"><h2 style="margin:0">🎂 Quà sinh nhật của ${esc(goi)}</h2><p class="mo nho" style="margin:4px 0 0">Giảm <b>${SN.pt}%</b> học phí khoá tiếp theo · dùng đến ${ngayVN(SN.han)}. Khi đăng ký khoá mới, Thầy sẽ trừ giúp ${esc(goi)}. Bấm để xem lại thiệp.</p></div>`;
 }
 
 /* ---------- dữ liệu dẫn xuất ---------- */
