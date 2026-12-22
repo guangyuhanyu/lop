@@ -53,6 +53,7 @@ h3{margin:0 0 8px;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase
 .tab button.on{background:var(--chinh);color:#fff;font-weight:700;box-shadow:0 6px 14px -6px var(--chinh)}
 .tab i{font-style:normal}
 .dem{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:99px;background:#E07A5F;color:#fff;font-size:11px;font-weight:700;font-style:normal;margin-left:4px;padding:0 5px}
+.dem.nx{background:#3d7a62}
 .trang{display:none}.trang.on{display:block;animation:hien .35s ease}
 @keyframes hien{from{opacity:0;transform:translateY(6px)}}
 .the{border-radius:20px;padding:20px 22px;margin-bottom:14px}
@@ -160,6 +161,7 @@ details.luu summary::after{content:' ▾';color:var(--nhat)}
   .tab button{padding:8px 4px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:1px}
   .tab button i{font-size:18px}
   .tab .dem{position:absolute;top:2px;left:50%;margin:0 0 0 8px}
+  .tab .dem.nx{margin:0 0 0 -30px}
   .an-dt{display:none}
   .bang{font-size:14px}.bang th,.bang td{padding:9px 8px}.bang th{letter-spacing:0;font-size:11px}
   .ct{display:table-row}.ct td{border-top:0!important;font-size:13px;color:var(--nhat);padding-top:0}
@@ -182,6 +184,7 @@ details.luu summary::after{content:' ▾';color:var(--nhat)}
   .kq-sai{margin:0;padding-left:18px;font-size:14px}
   .kq-sai li{margin:6px 0}.kq-sai b{display:block}.kq-cau{display:block;margin:2px 0;padding:3px 8px;border-left:3px solid var(--vien);background:rgba(95,141,184,.07);border-radius:4px}
   .kq-ch{color:#a33}.kq-du{color:#3d7a62}
+  .da-lam{color:#3d7a62!important;font-weight:600;opacity:1!important}
   .kq-ga a small{display:block;font-size:12px;opacity:.75;font-weight:400;line-height:1.35}.kq-ga a:has(small){border-radius:12px;padding:6px 10px;flex:1 1 100%}
   .vc-goi{margin:4px 2px 12px;text-align:center}.vc-ds{list-style:none;margin:0;padding:0}.vc-ds li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px dashed var(--vien)}
   .vc-ds small{display:block;color:var(--nhat);font-size:12px}.vc-ds b{color:#b23a2e;font-size:18px}.vc-the h2 .phu{color:#b23a2e;font-weight:700}
@@ -257,10 +260,19 @@ function veVao(loi) {
   $('#nut-vao').onclick = () => tai(sachMa(o.value));
 }
 /* kết quả bài làm: vào bằng mã lớp nhóm thì lấy theo tên bạn đã chọn ("Bạn là ai trong lớp?") */
+/* Thầy mới sửa bài, học viên chưa xem: so thời điểm Thầy sửa (nx_luc) với lần học viên mở tab Bài tập gần nhất (lưu trên máy) */
+let NX_MOI = [], NX_CHUA = false;
+const nxKhoa = () => 'gy_nx_xem_' + MA + '_' + (TOI || 0);
+function tinhNxMoi() {
+  const xem = lsDoc(nxKhoa(), null);
+  NX_MOI = Array.isArray(KQ) ? KQ.filter(k => k.nx && k.nx_luc && (xem === null ? Date.now() - Date.parse(k.nx_luc) < 14 * 864e5 : Date.parse(k.nx_luc) > xem)) : [];
+  NX_CHUA = NX_MOI.length > 0;
+}
 async function taiKQ() {
   KQ = null;
   try { KQ = await goiHam('xem_bai_lam', TOI ? { p_ma: MA, p_hv: TOI } : { p_ma: MA }); }
   catch (e) { try { KQ = await goiHam('xem_bai_lam', { p_ma: MA }); } catch (e2) { KQ = null; } }   // chưa chạy SQL 25 → dùng bản cũ
+  tinhNxMoi();
 }
 async function tai(ma) {
   if (ma.length !== 8) return veVao('Mã gồm 8 ký tự (mã học viên là 8 chữ số), Thầy gửi trong tin nhắn Zalo.');
@@ -324,7 +336,7 @@ function ve() {
     </div></div></div></header>`;
   const nBT = conBT(X);
   const tab = `<nav class="tab mat">${[['tq', '🏯', 'Tổng quan'], ['lich', '📅', 'Lịch học'], ['bt', '📝', 'Bài tập'], ['tl', '📚', 'Tài liệu'], d.dd && ['tv', '👥', 'Cả lớp'], ['hs', '👤', 'Hồ sơ']].filter(Boolean).map(([id, ic, ten]) =>
-    `<button data-t="${id}" class="${TAB === id ? 'on' : ''}"><i>${ic}</i>${ten}${id === 'bt' && nBT ? `<em class="dem">${nBT}</em>` : ''}</button>`).join('')}</nav>`;
+    `<button data-t="${id}" class="${TAB === id ? 'on' : ''}"><i>${ic}</i>${ten}${id === 'bt' && NX_CHUA ? `<em class="dem nx">✍${NX_MOI.length}</em>` : ''}${id === 'bt' && nBT ? `<em class="dem">${nBT}</em>` : ''}</button>`).join('')}</nav>`;
   $('#khung').innerHTML = dauTrang + tab +
     `<section class="trang ${TAB === 'tq' ? 'on' : ''}" id="tq">${veTQ(X)}</section>
      <section class="trang ${TAB === 'lich' ? 'on' : ''}" id="lich">${veLich(X)}</section>
@@ -394,10 +406,11 @@ function veTQ(X) {
   if (!k) return `<div class="the mat"><p class="mo">Lớp chưa có khoá học.</p></div>`;
   const p = k.tong ? Math.min(100, Math.round(k.da_hoc / k.tong * 100)) : 0, nMoi = X.tl.filter(t => t.moi).length;
   let h = caiApp();
-  const kqMoi = Array.isArray(KQ) ? KQ.filter(k => k.nx && k.nx_luc && Date.now() - Date.parse(k.nx_luc) < 7 * 864e5) : [];
+  const kqMoi = NX_CHUA ? NX_MOI : [];
   if (kqMoi.length) h += `<div class="the mat bam" data-t="bt" style="cursor:pointer"><h2 style="margin:0">✍ Thầy vừa sửa ${kqMoi.length} bài của bạn</h2><p class="mo nho" style="margin:4px 0 0">${kqMoi.map(k => esc(k.sach + ' · ' + (k.bai || '').split('·')[0].trim())).join(' · ')} – bấm để xem →</p></div>`;
   if (TOI === null && (d.hoc_vien || []).length > 1) h += `<div class="the mat ai-la"><h2>🙋 Bạn là ai trong lớp?</h2><p class="mo nho" style="margin:0 0 8px">Chọn tên mình để dấu tick bài tập gửi được cho Thầy. Chỉ hỏi 1 lần trên máy này.</p>
     <div class="loc">${d.hoc_vien.map(x => `<button data-toi="${x.id}">${esc(x.ten)}</button>`).join('')}<button data-toi="0">Mình chỉ xem</button></div></div>`;
+  if (Array.isArray(KQ) && KQ.length) { const g = KQ[0]; h += `<div class="the mat bam" data-t="bt" style="cursor:pointer"><h2 style="margin:0">🕘 Bài gần nhất bạn đã làm</h2><p class="mo nho" style="margin:4px 0 0">${esc([g.sach, (g.bai || '').split('·')[0].trim()].filter(Boolean).join(' · '))} · ${ngayLam(g.ngay)}${g.diem ? ' · ' + esc(g.diem) : ''} – bấm để xem lại →</p></div>`; }
   h += `<div class="o4">
     <div class="o p1"><i class="bieu">⏳</i><span>Còn lại</span><b>${k.theo_gio ? gioNgan(k.con_lai * k.tl) : k.con_lai + ' buổi'}</b><small>Đã học ${luongNgan(k, k.da_hoc)}/${luongNgan(k, k.tong)}${k.vuot ? ` · vượt ${luong(k, k.vuot)}` : ''}</small><div class="vach"><i style="width:${p}%"></i></div></div>
     <div class="o p3"><i class="bieu">🔔</i><span>Buổi tới</span><b>${bt0 ? thuNgay(bt0.ngay) : '—'}</b><small>${bt0 ? `${bt0.gio || ''}${bt0.gio ? ' · ' : ''}${tlChu(bt0.phut)}` : 'Thầy chưa xếp lịch'}</small></div>
@@ -418,7 +431,7 @@ function veTQ(X) {
 
 function lienKet(b) {
   const bg = b.link || b.bg;
-  return `${bg ? `<a class="lk" href="${esc(bg)}" target="_blank" rel="noopener">📖 Bài giảng</a>` : ''}${(b.tls || []).map(t => `<a class="lk" href="${esc(t.url)}" target="_blank" rel="noopener">📎 ${esc(t.ten)}</a>`).join('')}`;
+  return `${bg ? `<a class="lk" href="${esc(bg)}" target="_blank" rel="noopener">📖 Bài giảng${nhanDaLam('', bg) ? ' · ' + nhanDaLam('', bg) : ''}</a>` : ''}${(b.tls || []).map(t => `<a class="lk" href="${esc(t.url)}" target="_blank" rel="noopener">📎 ${esc(t.ten)}</a>`).join('')}`;
 }
 function veLich(X0) {
   const kt = D.khoa_truoc, truoc = XEM_TRUOC && kt;
@@ -440,6 +453,22 @@ function veLich(X0) {
 }
 
 /* kết quả bài làm trên web bài giảng + nhận xét của Thầy (chỉ khi vào bằng mã học viên 8 số) */
+/* ---- nhớ bài đã làm: ghép bài nộp (KQ) với tài liệu / bài giảng theo sách + số bài ---- */
+const sachCua = v => { v = String(v || ''); const m = v.match(/hsk\s*[-_]?\s*(\d)/i) || v.match(/(?:^|[\/_\-.\s])h(\d)(?=[\/_\-.\s]|$)/i); return m ? 'HSK ' + m[1] : ''; };
+const soBaiCua = v => { const m = String(v || '').match(/(?:b[àa]i|bai|(?:^|[\/_\-.\s])b)[\s_\-]*0*(\d{1,2})(?!\d)/i); return m ? +m[1] : null; };
+const ngayLam = s => { const d = new Date(s); return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
+function lanLam(ten, url) {
+  if (!Array.isArray(KQ) || !KQ.length) return null;
+  const so = soBaiCua(ten) ?? soBaiCua(String(url || '').split(/[?#]/)[0].split('/').pop());
+  if (so == null) return null;
+  const sach = sachCua(ten) || sachCua(url) || sachCua(D && D.lop);
+  const ds = KQ.filter(k => soBaiCua(k.bai) === so && (!sach || k.sach === sach));
+  return ds.length ? { so, n: ds.length, k: ds[0] } : null;
+}
+function nhanDaLam(ten, url) {
+  const x = lanLam(ten, url); if (!x) return '';
+  return `✅ Đã làm bài ${x.so} · ${ngayLam(x.k.ngay)}${x.k.diem ? ' · ' + esc(x.k.diem) : ''}${x.n > 1 ? ' · ' + x.n + ' lần' : ''}`;
+}
 function veKQ() {
   const rieng = /^\d{8}$/.test(MA) || (D && (D.hoc_vien || []).length === 1) || !!TOI;
   if (!rieng) return `<div class="the mat"><h2>📊 Kết quả bài làm</h2><p class="mo nho" style="margin:0">Chọn tên mình ở mục <b>“Bạn là ai trong lớp?”</b> (trang Tổng quan) để xem điểm từng bài và lời sửa của Thầy dành riêng cho anh/chị/bạn.</p></div>`;
@@ -447,7 +476,7 @@ function veKQ() {
   return `<div class="the mat"><h2>📊 Kết quả bài làm <span class="phu">${KQ.length ? KQ.length + ' bài gần đây' : ''}</span></h2>
     ${(D.hoc_vien || []).length > 1 && !/^\d{8}$/.test(MA) && TOI ? `<p class="mo nho" style="margin:0 0 8px">Đang xem của <b>${esc(((D.hoc_vien || []).find(h => h.id === TOI) || {}).ten || 'bạn')}</b> · <button class="nut nho" data-doi-toi>Đổi người</button></p>` : ''}
     ${KQ.length ? KQ.map((k, i) => {
-      const moi = k.nx && k.nx_luc && Date.now() - Date.parse(k.nx_luc) < 7 * 864e5;
+      const moi = NX_MOI.includes(k);
       return `<details class="kq" ${i < 2 && k.nx ? 'open' : ''}><summary><div><b>${esc(k.sach || '')} · ${esc((k.bai || '').split('·')[0].trim())}</b><small>${esc(k.tg || '')}</small></div>
         <span class="kq-diem">${esc(k.diem || '')}</span>${k.nx ? `<span class="tt ${moi ? 'toi' : 'da'}">${moi ? '✍ Thầy vừa sửa' : '✍ Có nhận xét'}</span>` : ''}</summary>
         ${k.nx ? `<div class="kq-nx"><small>Thầy sửa bài / nhận xét</small>${nxHtml(k.nx)}</div>` : '<p class="mo nho">Thầy chưa sửa bài này.</p>'}
@@ -532,7 +561,7 @@ function luoiTL(X) {
   const ds = X.tl.filter(t => (LOC_TL === 'all' || t.loai === LOC_TL) && (!q || (t.ten + ' ' + (t.ghi || '')).toLowerCase().includes(q)));
   if (!ds.length) return `<p class="mo">${X.tl.length ? 'Không thấy tài liệu phù hợp.' : 'Thầy chưa thêm tài liệu nào.'}</p>`;
   return `<div class="tl">${ds.map(t => { const L = LOAI_TL[t.loai] || LOAI_TL.khac, b = t.buoi ? X.bs.find(x => x.id === t.buoi) : null;
-    return `<a href="${esc(t.url)}" target="_blank" rel="noopener"><i style="background:var(--${L[2]})">${L[0]}</i><div><b>${esc(t.ten)}</b><small>${L[1]}${t.ghi ? ' · ' + esc(t.ghi) : ''}</small>${b ? `<small>📎 Buổi ${b.so || ''} · ${thuNgay(b.ngay)}</small>` : ''}</div>${t.moi ? '<em>Mới</em>' : ''}</a>`; }).join('')}</div>`;
+    return `<a href="${esc(t.url)}" target="_blank" rel="noopener"><i style="background:var(--${L[2]})">${L[0]}</i><div><b>${esc(t.ten)}</b><small>${L[1]}${t.ghi ? ' · ' + esc(t.ghi) : ''}</small>${nhanDaLam(t.ten, t.url) ? `<small class="da-lam">${nhanDaLam(t.ten, t.url)}</small>` : ''}${b ? `<small>📎 Buổi ${b.so || ''} · ${thuNgay(b.ngay)}</small>` : ''}</div>${t.moi ? '<em>Mới</em>' : ''}</a>`; }).join('')}</div>`;
 }
 /* ghi chú Thầy viết trực tiếp lên trang bài giảng trong buổi học (gửi bằng nút 📤) */
 const gcAnh = g => `${SB_URL}/storage/v1/object/public/ghi-chu/${g.anh.split('/').map(encodeURIComponent).join('/')}`;
@@ -625,7 +654,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); NHAC_CAI = e;
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
 
 /* ---------- thao tác ---------- */
-function doiTab(t) { TAB = t; $$('.tab button').forEach(x => x.classList.toggle('on', x.dataset.t === t)); $$('.trang').forEach(s => s.classList.toggle('on', s.id === t)); scrollTo({ top: 0, behavior: 'smooth' }); }
+function doiTab(t) { const daXem = t === 'bt' && NX_CHUA; if (daXem) { NX_CHUA = false; lsGhi(nxKhoa(), Date.now()); } TAB = t; $$('.tab button').forEach(x => x.classList.toggle('on', x.dataset.t === t)); $$('.trang').forEach(s => s.classList.toggle('on', s.id === t)); scrollTo({ top: 0, behavior: 'smooth' }); if (daXem) ve(); }
 document.addEventListener('click', async e => {
   const t = e.target;
   if (t.closest('[data-vc-dong]')) { const n = $('.vc-nen'); if (n) n.remove(); return; }
@@ -662,7 +691,7 @@ document.addEventListener('change', e => {
     goiHam('tick_bai_tap', { p_ma: MA, p_hoc_vien: TOI, p_buoi: id, p_xong: c.checked }).catch(() => toast('Chưa gửi được dấu tick cho Thầy, mạng yếu thì lát mở lại nhé'));
   }
   c.closest('.bt').classList.toggle('xong', c.checked);
-  const n = conBT(chuanBi()), dem = $('.tab [data-t=bt] .dem');
+  const n = conBT(chuanBi()), dem = $('.tab [data-t=bt] .dem:not(.nx)');
   if (dem) { dem.textContent = n; dem.style.display = n ? '' : 'none'; } else if (n) ve();
   if (c.checked) toast(n ? `Giỏi quá! Còn ${n} bài nữa 💪` : 'Đã xong hết bài tập 🎉');
 });
