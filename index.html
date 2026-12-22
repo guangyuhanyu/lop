@@ -207,6 +207,15 @@ details.luu summary::after{content:' ▾';color:var(--nhat)}
   .sn-ve span{font-size:13px;color:#5D6F73}
   .sn-hop .sn-ky{font-family:Lora,serif;font-style:italic;color:#5E1F0B;font-size:17px;margin:6px 0 14px}
   .sn-the{border-left:4px solid #8E2C22}
+  .ud-hoi{position:absolute;right:12px;bottom:12px;width:26px;height:26px;border-radius:50%;border:1.5px solid currentColor;background:rgba(255,255,255,.65);color:inherit;font:700 14px/1 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer;opacity:.75;padding:0;display:grid;place-items:center;z-index:2}
+  .ud-hoi:hover{opacity:1}
+  .sn-the .ud-hoi,.lx-the .ud-hoi{top:12px;bottom:auto}
+  .sn-the,.lx-the{position:relative}
+  .ud-ds{list-style:none;margin:12px 0 0;padding:0;text-align:left}
+  .ud-ds li{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed #D6C997;font-size:14.5px;line-height:1.45}
+  .ud-ds li:last-child{border-bottom:0}
+  .ud-ds li>span:first-child{font-size:20px;line-height:1.2}
+  .ud-tran{margin:12px 0 0;padding:9px 12px;border-radius:12px;background:#F9F3E3;border:1px solid #D6C997;font-size:13.5px;text-align:left}
   .lx-the{border-left:4px solid #CF3D2F;background:linear-gradient(90deg,rgba(207,61,47,.08),transparent 60%)}
   .sn-hop .nut.chinh{background:#CF3D2F;border-color:#CF3D2F;color:#fff}
   @keyframes snMo{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
@@ -340,7 +349,7 @@ function moThiepSN(ep) {
 function theSN() {
   if (!SN || SN.da_dung) return '';
   const ten = String(SN.ten || ''), co = /^(anh|chị|cô|chú|em|bạn)\s/i.test(ten), goi = !ten ? 'bạn' : co ? ten[0].toLowerCase() + ten.slice(1) : 'bạn ' + ten;
-  return `<div class="the mat sn-the bam" data-sn-mo style="cursor:pointer"><h2 style="margin:0">🎂 Quà sinh nhật của ${esc(goi)}</h2><p class="mo nho" style="margin:4px 0 0">Giảm <b>${SN.pt}%</b> học phí khoá tiếp theo · dùng đến ${ngayVN(SN.han)}. Khi đăng ký khoá mới, Thầy sẽ trừ giúp ${esc(goi)}. Bấm để xem lại thiệp.</p></div>`;
+  return `<div class="the mat sn-the bam" data-sn-mo style="cursor:pointer"><button class="ud-hoi" type="button" data-ud-hoi aria-label="Cách nhận ưu đãi học phí">?</button><h2 style="margin:0;padding-right:34px">🎂 Quà sinh nhật của ${esc(goi)}</h2><p class="mo nho" style="margin:4px 0 0">Giảm <b>${SN.pt}%</b> học phí khoá tiếp theo · dùng đến ${ngayVN(SN.han)}. Khi đăng ký khoá mới, Thầy sẽ trừ giúp ${esc(goi)}. Bấm để xem lại thiệp.</p></div>`;
 }
 
 /* ---------- lì xì Tết 2027 (túi gấm guangyuhanyu.github.io/lixi · SQL 28) ---------- */
@@ -361,7 +370,28 @@ function theLX() {
   if (LX.da_dung) return '';
   const g = String(LX.ma_giai || ''), tien = /^L\d+/.test(g), buoi = g === '1B';
   const cach = tien ? `Thầy sẽ gửi lì xì qua Zalo cho ${esc(goi)}.` : buoi ? `Khi đăng ký khoá tiếp theo, ${esc(goi)} được học thêm 1 buổi miễn phí.` : `Khi đăng ký khoá tiếp theo, Thầy sẽ trừ giúp ${esc(goi)}.`;
-  return `<div class="the mat lx-the"><h2 style="margin:0">🧧 Quà Tết của ${esc(goi)}: ${esc(LX.giai || '')}</h2><p class="mo nho" style="margin:4px 0 0">${cach}${tien ? '' : ` Dùng đến ${ngayVN(LX.han)}.`} Mã quà: <b>${esc(LX.ma_qua || '')}</b></p></div>`;
+  return `<div class="the mat lx-the"><button class="ud-hoi" type="button" data-ud-hoi aria-label="Cách nhận ưu đãi học phí">?</button><h2 style="margin:0;padding-right:34px">🧧 Quà Tết của ${esc(goi)}: ${esc(LX.giai || '')}</h2><p class="mo nho" style="margin:4px 0 0">${cach}${tien ? '' : ` Dùng đến ${ngayVN(LX.han)}.`} Mã quà: <b>${esc(LX.ma_qua || '')}</b></p></div>`;
+}
+
+/* ---------- bảng "Cách nhận ưu đãi học phí" (nút ? cạnh ô Học phí) – chỉ ghi chương trình đang chạy ---------- */
+const UD_TRAN = 15, TET_TU = '2027-01-30', TET_DEN = '2027-03-07';
+function moUuDai() {
+  if ($('.ud-nen')) return;
+  const hn = homNay(), tet = hn >= TET_TU && hn <= TET_DEN;
+  const ds = [
+    ['🔁', '<b>Học lại</b>: tạm dừng hoặc học hết khoá, sau đó đăng ký học lại được giảm <b>5%</b> học phí khoá đầu tiên học lại.'],
+    ['🎂', '<b>Sinh nhật</b>: giảm <b>5%</b> học phí khoá tiếp theo, dùng trong 3 tháng từ ngày sinh nhật. Nhớ điền ngày sinh ở mục <b>Hồ sơ</b> để nhận thiệp nhé.'],
+  ];
+  if (typeof VC_BAT !== 'undefined' && VC_BAT) ds.push(['📝', '<b>Voucher học tập</b>: mỗi bài làm đạt từ 70% có cơ hội nhận voucher 1–2%, cộng dồn tối đa 10%, dùng trong 6 tháng.']);
+  if (tet) ds.push(['🧧', `<b>Túi gấm Tết</b> (đến hết tháng Giêng): mỗi số Zalo mở 1 túi – giảm 5%, 8%, 10%, tặng thêm 1 buổi hoặc lì xì; 1 túi ẩn giảm 20%. Kèm mã tặng người thân giảm 5% khoá đầu. <a href="${LX_URL}" target="_blank" rel="noopener">Mở túi gấm</a>`]);
+  const n = document.createElement('div'); n.className = 'st-nen ud-nen';
+  n.innerHTML = `<div class="st-hop mat" role="dialog" aria-label="Cách nhận ưu đãi học phí"><h2 style="margin:0">🎁 Cách nhận ưu đãi học phí</h2>
+    <ul class="ud-ds">${ds.map(([i, t]) => `<li><span>${i}</span><span>${t}</span></li>`).join('')}</ul>
+    <p class="ud-tran">Tối đa <b>${UD_TRAN}%</b> cho tổng mọi voucher nếu có cộng dồn.${tet ? ' Riêng quà Tết không cộng cùng ưu đãi khác (túi ẩn được giảm đủ 20%).' : ''}</p>
+    <p class="mo nho" style="margin:10px 0 0">Khi đăng ký khoá mới, Thầy sẽ trừ ưu đãi giúp anh/chị/bạn.</p>
+    <button class="nut chinh" data-ud-dong style="margin-top:12px">Đã hiểu</button></div>`;
+  n.addEventListener('click', e => { if (e.target === n || e.target.closest('[data-ud-dong]')) n.remove(); });
+  document.body.appendChild(n);
 }
 
 /* ---------- dữ liệu dẫn xuất ---------- */
@@ -484,7 +514,7 @@ function veTQ(X) {
   h += `<div class="o4">
     <div class="o p1"><i class="bieu">⏳</i><span>Còn lại</span><b>${k.theo_gio ? gioNgan(k.con_lai * k.tl) : k.con_lai + ' buổi'}</b><small>Đã học ${luongNgan(k, k.da_hoc)}/${luongNgan(k, k.tong)}${k.vuot ? ` · vượt ${luong(k, k.vuot)}` : ''}</small><div class="vach"><i style="width:${p}%"></i></div></div>
     <div class="o p3"><i class="bieu">🔔</i><span>Buổi tới</span><b>${bt0 ? thuNgay(bt0.ngay) : '—'}</b><small>${bt0 ? `${bt0.gio || ''}${bt0.gio ? ' · ' : ''}${tlChu(bt0.phut)}` : 'Thầy chưa xếp lịch'}</small></div>
-    <div class="o ${k.hp.xong ? 'p2' : 'no'}"><i class="bieu">💰</i><span>Học phí</span><b>${k.hp.xong ? 'Đã đóng' : 'Chưa đủ'}</b><small>${esc(k.hp.chu.replace(/^Đã nhận ✓\s*/, '✓ '))}</small></div>
+    <div class="o ${k.hp.xong ? 'p2' : 'no'}"><i class="bieu">💰</i><span>Học phí</span><b>${k.hp.xong ? 'Đã đóng' : 'Chưa đủ'}</b><small>${esc(k.hp.chu.replace(/^Đã nhận ✓\s*/, '✓ '))}</small><button class="ud-hoi" type="button" data-ud-hoi aria-label="Cách nhận ưu đãi học phí" title="Cách nhận ưu đãi học phí">?</button></div>
     <div class="o p4 bam" data-di="tl"><i class="bieu">📚</i><span>Tài liệu</span><b>${X.tl.length} tài liệu</b><small>${nMoi ? `${nMoi} mới · ` : ''}xem kho →</small></div></div>`;
   h += veTienDo(X);
   if (k.sau) h += `<div class="nhac">🌿 Khoá học sắp hoàn thành. Khoá tiếp theo: <b>${k.theo_gio ? gioChu(k.sau.so * k.sau.tl) : `${k.sau.so} buổi × ${tlChu(k.sau.tl)}`} · ${esc(k.sau.hp)}</b>${d.loai === 'nhom' || (d.hoc_vien || []).length > 1 ? ' (cả nhóm)' : ''}. Anh/chị/bạn chuyển khoản trước buổi đầu của khoá mới giúp Thầy nhé.</div>`;
@@ -728,6 +758,7 @@ function doiTab(t) { const daXem = t === 'bt' && NX_CHUA; if (daXem) { NX_CHUA =
 document.addEventListener('click', async e => {
   const t = e.target;
   if (t.closest('[data-sn-dong]')) { const n = $('.sn-nen'); if (n) n.remove(); return; }
+  if (t.closest('[data-ud-hoi]')) { moUuDai(); return; }
   if (t.closest('[data-sn-mo]')) { moThiepSN(true); return; }
   if (t.closest('[data-vc-dong]')) { const n = $('.vc-nen'); if (n) n.remove(); return; }
   if (t.closest('[data-st-on]')) return moST();
