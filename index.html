@@ -193,6 +193,23 @@ details.luu summary::after{content:' ▾';color:var(--nhat)}
   .nut-aa{position:fixed;left:6px;top:50%;transform:translateY(-50%);z-index:400;height:36px;min-width:36px;padding:0 6px;border-radius:999px;border:1px solid var(--vien);background:rgba(251,248,242,.94);color:var(--chinh-dam);font:600 14px/1 inherit;box-shadow:0 2px 10px rgba(20,40,50,.12);cursor:pointer;opacity:.85}.nut-aa.on{background:var(--chinh-dam);color:#fff}
   .st-chip{display:flex;flex-wrap:wrap;gap:6px}.st-chip span{border:1px solid var(--vien);background:#fff;border-radius:10px;padding:3px 10px;font-size:18px;font-family:'Songti SC','STSong','Noto Serif SC',serif}
   .st-chip span.nho{opacity:.45}.st-chip span.them{font-size:13px;font-family:inherit;align-self:center}
+  /* thiệp sinh nhật (bản 10.29) */
+  .sn-nen{position:fixed;inset:0;z-index:520;background:rgba(30,45,60,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+  .sn-hop{position:relative;width:min(400px,100%);background:#F9F3E3;border-radius:18px;padding:34px 30px 24px;text-align:center;box-shadow:0 24px 60px -20px rgba(0,0,0,.5);animation:snMo .5s ease}
+  .sn-hop::before{content:"";position:absolute;inset:10px;pointer-events:none;background:url(sn/goc-tl-do.png) top left/42px auto no-repeat,url(sn/goc-tr-do.png) top right/42px auto no-repeat,url(sn/goc-bl-do.png) bottom left/42px auto no-repeat,url(sn/goc-br-do.png) bottom right/42px auto no-repeat}
+  .sn-may{width:120px;opacity:.85;margin:0 auto 2px;display:block}
+  .sn-hop .sn-zh{font-family:'Noto Serif SC',serif;font-size:38px;font-weight:700;color:#8E2C22;letter-spacing:.12em;margin:0}
+  .sn-hop .sn-py{font-size:14px;color:#49717E;margin:2px 0 10px}
+  .sn-hop h2{font-family:Lora,serif;color:#5E1F0B;font-size:21px;margin:0 0 8px}
+  .sn-hop p{color:#33464C;font-size:15px;line-height:1.65;margin:0 0 10px}
+  .sn-ve{position:relative;margin:14px auto 12px;max-width:300px;border:1.5px dashed #8E2C22;border-radius:12px;padding:12px 14px 10px;background:#fff}
+  .sn-ve b{display:block;font-family:Lora,serif;font-size:30px;color:#CF3D2F;line-height:1.1}
+  .sn-ve span{font-size:13px;color:#5D6F73}
+  .sn-hop .sn-ky{font-family:Lora,serif;font-style:italic;color:#5E1F0B;font-size:17px;margin:6px 0 14px}
+  .sn-the{border-left:4px solid #8E2C22}
+  .sn-hop .nut.chinh{background:#CF3D2F;border-color:#CF3D2F;color:#fff}
+  @keyframes snMo{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.sn-hop{animation:none}}
   .st-nen{position:fixed;inset:0;z-index:500;background:rgba(30,45,60,.45);display:flex;align-items:center;justify-content:center;padding:16px}
   .st-hop{position:relative;width:min(420px,100%);border-radius:22px;padding:22px 20px 18px;text-align:center;background:#FBF8F2}
   .st-x{position:absolute;top:8px;right:12px;border:0;background:none;font-size:28px;color:var(--nhat);cursor:pointer}
@@ -237,6 +254,7 @@ const MAU_AV = ['p2', 'p1', 'p3', 'p4'];
 const TEN_THIEU = { sdt: 'SĐT', email: 'Gmail', ngay_sinh: 'ngày sinh' };
 const NHUNG = window.top !== window && new URLSearchParams(location.search).has('nhung'); /* đang mở trong lớp phủ của trang chủ */
 const baoCha = m => { try { parent.postMessage({ gyLop: m }, location.origin); } catch (e) { } };
+let SN = null;
 let GC = null, VCH = null, ST = null, XEM_TRUOC = false, KQ = null, D = null, MA = '', TAB = 'tq', LOC = 'all', LOC_TL = 'all', TIM = '', HS_CHON = null, TOI = null;
 
 async function goiHam(ten, than) {
@@ -284,15 +302,43 @@ async function tai(ma) {
     const khoaToi = 'gy_toi_' + (d.ma_lop_tc || ma), hvIds = (d.hoc_vien || []).map(h => h.id);
     if (d.toi) { TOI = d.toi; lsGhi(khoaToi, d.toi); }
     else { const t = lsDoc(khoaToi, null); TOI = t === 0 || hvIds.includes(t) ? t : hvIds.length === 1 ? hvIds[0] : null; }
-    await taiKQ();
+    await taiKQ(); await taiSN();
     ST = null; try { ST = await goiHam('xem_so_tu', { p_ma: ma }); } catch (e) { ST = null; }
     GC = null; try { GC = await goiHam('xem_ghi_chu', { p_ma: ma }); } catch (e) { GC = null; }
     VCH = null; try { VCH = await goiHam('xem_voucher', { p_ma: ma }); } catch (e) { VCH = null; }
     history.replaceState(null, '', `?ma=${ma}${NHUNG ? '&nhung=1' : ''}`);
     document.title = `${d.lop} · Guangyu Hanyu`;
     ve();
-    setTimeout(moQuaVC, 900);
+    setTimeout(moQuaVC, 900); setTimeout(() => moThiepSN(), 700);
   } catch (e) { if (!D) veVao('Chưa kết nối được. Anh/chị/bạn thử lại sau ít phút.'); }
+}
+
+/* ---------- thiệp + voucher sinh nhật (SQL 27) ---------- */
+async function taiSN() {
+  SN = null;
+  try { SN = await goiHam('xem_sinh_nhat', TOI ? { p_ma: MA, p_hv: TOI } : { p_ma: MA }); } catch (e) { SN = null; }
+}
+const snKhoa = () => SN ? 'gy_sn_' + (D && D.ma_lop_tc || MA) + '_' + (TOI || 0) + '_' + SN.sn : '';
+function moThiepSN(ep) {
+  if (!SN || $('.sn-nen')) return;
+  if (!ep && (!SN.thiep || lsDoc(snKhoa(), null))) return;
+  lsGhi(snKhoa(), Date.now());
+  const ten = String(SN.ten || 'bạn'), co = /^(anh|chị|cô|chú|em|bạn)\s/i.test(ten), Goi = co ? ten : 'bạn ' + ten, goi = co ? ten[0].toLowerCase() + ten.slice(1) : 'bạn ' + ten;
+  const n = document.createElement('div'); n.className = 'sn-nen';
+  n.innerHTML = `<div class="sn-hop" role="dialog" aria-label="Thiệp sinh nhật">
+    <img class="sn-may" src="sn/may.png" alt="">
+    <p class="sn-zh">生日快乐</p><p class="sn-py">Shēngrì kuàilè</p>
+    <h2>Chúc mừng sinh nhật ${esc(Goi)}!</h2>
+    <p>Chúc ${esc(goi)} tuổi mới thật nhiều sức khoẻ, bình an và vui vẻ. Cảm ơn ${esc(goi)} đã luôn chăm chỉ học cùng mình, mong tiếng Trung của ${esc(goi)} ngày càng tự tin hơn.</p>
+    <p style="font-family:'Noto Serif SC',serif;color:#8E2C22">祝你新的一岁万事如意！</p>
+    <div class="sn-ve"><span>Quà sinh nhật từ Guangyu Hanyu</span><b>−${SN.pt}%</b><span>học phí khoá tiếp theo · dùng đến ${ngayVN(SN.han)}</span></div>
+    <p class="sn-ky">— Guangyu Laoshi</p>
+    <button class="nut chinh" data-sn-dong>Cảm ơn Thầy</button></div>`;
+  document.body.appendChild(n);
+}
+function theSN() {
+  if (!SN || SN.da_dung) return '';
+  return `<div class="the mat sn-the bam" data-sn-mo style="cursor:pointer"><h2 style="margin:0">🎂 Quà sinh nhật của bạn</h2><p class="mo nho" style="margin:4px 0 0">Giảm <b>${SN.pt}%</b> học phí khoá tiếp theo · dùng đến ${ngayVN(SN.han)}. Khi đăng ký khoá mới, Thầy sẽ trừ giúp bạn. Bấm để xem lại thiệp.</p></div>`;
 }
 
 /* ---------- dữ liệu dẫn xuất ---------- */
@@ -406,6 +452,7 @@ function veTQ(X) {
   if (!k) return `<div class="the mat"><p class="mo">Lớp chưa có khoá học.</p></div>`;
   const p = k.tong ? Math.min(100, Math.round(k.da_hoc / k.tong * 100)) : 0, nMoi = X.tl.filter(t => t.moi).length;
   let h = caiApp();
+  h += theSN();
   const kqMoi = NX_CHUA ? NX_MOI : [];
   if (kqMoi.length) h += `<div class="the mat bam" data-t="bt" style="cursor:pointer"><h2 style="margin:0">✍ Thầy vừa sửa ${kqMoi.length} bài của bạn</h2><p class="mo nho" style="margin:4px 0 0">${kqMoi.map(k => esc(k.sach + ' · ' + (k.bai || '').split('·')[0].trim())).join(' · ')} – bấm để xem →</p></div>`;
   if (TOI === null && (d.hoc_vien || []).length > 1) h += `<div class="the mat ai-la"><h2>🙋 Bạn là ai trong lớp?</h2><p class="mo nho" style="margin:0 0 8px">Chọn tên mình để dấu tick bài tập gửi được cho Thầy. Chỉ hỏi 1 lần trên máy này.</p>
@@ -657,6 +704,8 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 function doiTab(t) { const daXem = t === 'bt' && NX_CHUA; if (daXem) { NX_CHUA = false; lsGhi(nxKhoa(), Date.now()); } TAB = t; $$('.tab button').forEach(x => x.classList.toggle('on', x.dataset.t === t)); $$('.trang').forEach(s => s.classList.toggle('on', s.id === t)); scrollTo({ top: 0, behavior: 'smooth' }); if (daXem) ve(); }
 document.addEventListener('click', async e => {
   const t = e.target;
+  if (t.closest('[data-sn-dong]')) { const n = $('.sn-nen'); if (n) n.remove(); return; }
+  if (t.closest('[data-sn-mo]')) { moThiepSN(true); return; }
   if (t.closest('[data-vc-dong]')) { const n = $('.vc-nen'); if (n) n.remove(); return; }
   if (t.closest('[data-st-on]')) return moST();
   if (t.closest('[data-st-dong]')) { const n = $('.st-nen'); if (n) n.remove(); return; }
@@ -677,7 +726,7 @@ document.addEventListener('click', async e => {
   const ai = t.closest('[data-hs-ai]'); if (ai) { HS_CHON = Number(ai.dataset.hsAi); TAB = 'hs'; $('#dau') && $('#dau').classList.remove('mo'); ve(); scrollTo({ top: 0 }); setTimeout(() => { const f = $('#f-hs'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 60); return; }
   if (t.closest('[data-hs-dong]')) { HS_CHON = null; return ve(); }
   if (t.closest('[data-doi-toi]')) { TOI = null; KQ = null; lsGhi('gy_toi_' + (D.ma_lop_tc || MA), null); TAB = 'tq'; ve(); scrollTo({ top: 0 }); return; }
-  const toi = t.closest('[data-toi]'); if (toi) { TOI = Number(toi.dataset.toi); lsGhi('gy_toi_' + (D.ma_lop_tc || MA), TOI); if (TOI) toast('Chào ' + (((D.hoc_vien || []).find(h => h.id === TOI) || {}).ten || 'bạn') + ' 👋'); ve(); taiKQ().then(ve); return; }
+  const toi = t.closest('[data-toi]'); if (toi) { TOI = Number(toi.dataset.toi); lsGhi('gy_toi_' + (D.ma_lop_tc || MA), TOI); if (TOI) toast('Chào ' + (((D.hoc_vien || []).find(h => h.id === TOI) || {}).ten || 'bạn') + ' 👋'); ve(); Promise.all([taiKQ(), taiSN()]).then(() => { ve(); moThiepSN(); }); return; }
   const sl = t.closest('[data-sang-lop]'); if (sl) { TAB = 'tq'; return tai(sl.dataset.sangLop); }
   if (t.closest('[data-an-cai]')) { lsGhi('gy_an_cai', true); return ve(); }
   if (t.closest('[data-cai]') && NHAC_CAI) { NHAC_CAI.prompt(); await NHAC_CAI.userChoice.catch(() => { }); NHAC_CAI = null; return ve(); }
