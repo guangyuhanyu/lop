@@ -192,7 +192,7 @@ details.luu summary::after{content:' ▾';color:var(--nhat)}
   @keyframes vcLac{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-12deg) scale(1.1)}40%{transform:rotate(10deg) scale(1.15)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
   .nut-aa{position:fixed;left:6px;top:50%;transform:translateY(-50%);z-index:400;height:36px;min-width:36px;padding:0 6px;border-radius:999px;border:1px solid var(--vien);background:rgba(251,248,242,.94);color:var(--chinh-dam);font:600 14px/1 inherit;box-shadow:0 2px 10px rgba(20,40,50,.12);cursor:pointer;opacity:.85}.nut-aa.on{background:var(--chinh-dam);color:#fff}
   .st-chip{display:flex;flex-wrap:wrap;gap:6px}.st-chip span{border:1px solid var(--vien);background:#fff;border-radius:10px;padding:3px 10px;font-size:18px;font-family:'Songti SC','STSong','Noto Serif SC',serif}
-  .st-chip span.nho{opacity:.45}.st-chip sup{font-size:8px;color:#3E8E5A;margin-left:2px;letter-spacing:-1px}.st-chip span.them{font-size:13px;font-family:inherit;align-self:center}
+  .td-k{margin:8px 0}.td-k>b{font-size:13px;color:var(--mo,#6b7a7e)}.td-ds{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.td-ds span{border:1px solid #CFE3D4;background:#F1F8F2;color:#2F6B3A;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600}.td-ds .td-khac{background:#FBF5E6;border-color:#E6D7A8;color:#7A5A00}.st-chip span.nho{opacity:.45}.st-chip sup{font-size:8px;color:#3E8E5A;margin-left:2px;letter-spacing:-1px}.st-chip span.them{font-size:13px;font-family:inherit;align-self:center}
   /* thiệp sinh nhật (bản 10.29) */
   .sn-nen{position:fixed;inset:0;z-index:520;background:rgba(30,45,60,.5);display:flex;align-items:center;justify-content:center;padding:16px}
   .sn-hop{position:relative;width:min(400px,100%);background:#F9F3E3;border-radius:18px;padding:34px 30px 24px;text-align:center;box-shadow:0 24px 60px -20px rgba(0,0,0,.5);animation:snMo .5s ease}
@@ -312,7 +312,7 @@ async function tai(ma) {
     const khoaToi = 'gy_toi_' + (d.ma_lop_tc || ma), hvIds = (d.hoc_vien || []).map(h => h.id);
     if (d.toi) { TOI = d.toi; lsGhi(khoaToi, d.toi); }
     else { const t = lsDoc(khoaToi, null); TOI = t === 0 || hvIds.includes(t) ? t : hvIds.length === 1 ? hvIds[0] : null; }
-    await taiKQ(); await taiSN(); await taiLX();
+    await taiKQ(); await taiSN(); await taiLX(); await taiTD();
     ST = null; try { ST = await goiHam('xem_so_tu', { p_ma: ma }); } catch (e) { ST = null; }
     GC = null; try { GC = await goiHam('xem_ghi_chu', { p_ma: ma }); } catch (e) { GC = null; }
     VCH = null; try { VCH = await goiHam('xem_voucher', { p_ma: ma }); } catch (e) { VCH = null; }
@@ -355,6 +355,20 @@ function theSN() {
 /* ---------- lì xì Tết 2027 (túi gấm guangyuhanyu.github.io/lixi · SQL 28) ---------- */
 let LX = null;
 const LX_URL = 'https://guangyuhanyu.github.io/lixi/';
+let TD = null;
+async function taiTD() { TD = null; try { TD = await goiHam('xem_tien_do', TOI ? { p_ma: MA, p_hv: TOI } : { p_ma: MA }); } catch (e) { TD = null; } }
+const TD_KHOA = { h1: 'HSK 1', h2: 'HSK 2', h3: 'HSK 3', h4: 'HSK 4', q1: 'Quyển 1', q2: 'Quyển 2', q3: 'Quyển 3', q4: 'Quyển 4', q5: 'Quyển 5' };
+function tdLoai(t) { t = t.toLowerCase(); return /bai-giang/.test(t) ? 'bài giảng' : /phien-am/.test(t) ? 'bài học' : /luyen-tap/.test(t) ? 'luyện tập' : /nhan-dien/.test(t) ? 'chữ Hán' : /on-tap/.test(t) ? 'ôn tập' : /thi|kiem-tra|de-/.test(t) ? 'thi thử' : 'bài'; }
+function tdBai(t) { const m = t.match(/bai[-_]?(\d+)/i); return m && !/on-tap|kiem-tra|thi/i.test(t) ? +m[1] : null; }
+function tdTruoc(s) { const a = new Date(s), h = new Date(); a.setHours(0, 0, 0, 0); h.setHours(0, 0, 0, 0); const d = Math.round((h - a) / 864e5); return d <= 0 ? 'hôm nay' : d === 1 ? 'hôm qua' : d + ' ngày trước'; }
+function veTD() {
+  if (!Array.isArray(TD) || !TD.length) return '';
+  const nhom = {}; TD.forEach(x => { (nhom[x.khoa] = nhom[x.khoa] || { bai: {}, khac: [] }); const n = tdBai(x.trang); if (n) (nhom[x.khoa].bai[n] = nhom[x.khoa].bai[n] || []).push(tdLoai(x.trang)); else nhom[x.khoa].khac.push(tdLoai(x.trang)); });
+  const g = TD[0];
+  return `<div class="the mat"><h2>📖 Bài đã xem <span class="phu">${TD.length} trang</span></h2>
+    <p class="mo nho" style="margin:0 0 10px">Gần nhất: <b>${esc(TD_KHOA[g.khoa] || g.khoa)}${tdBai(g.trang) ? ' · Bài ' + tdBai(g.trang) : ''}</b> (${tdLoai(g.trang)}) · ${tdTruoc(g.lan_cuoi)}</p>
+    ${Object.keys(nhom).sort().map(k => { const b = nhom[k]; return `<div class="td-k"><b>${esc(TD_KHOA[k] || k)}</b><div class="td-ds">${Object.keys(b.bai).map(Number).sort((x, y) => x - y).map(n => `<span title="${esc([...new Set(b.bai[n])].join(', '))}">Bài ${n} ✓</span>`).join('')}${[...new Set(b.khac)].map(t => `<span class="td-khac">${esc(t)} ✓</span>`).join('')}</div></div>`; }).join('')}</div>`;
+}
 async function taiLX() {
   LX = null;
   try { LX = await goiHam('xem_li_xi', TOI ? { p_ma: MA, p_hv: TOI } : { p_ma: MA }); } catch (e) { LX = null; }
@@ -661,7 +675,7 @@ function moQuaVC() {
 
 function veBT(X) {
   const xong = btXong();
-  return `${veVC()}${veKQ()}${veST()}<div class="the mat"><h2>📝 Bài tập về nhà <span class="phu">tick khi làm xong</span></h2>
+  return `${veVC()}${veKQ()}${veST()}${veTD()}<div class="the mat"><h2>📝 Bài tập về nhà <span class="phu">tick khi làm xong</span></h2>
     ${X.bt.length ? X.bt.map(b => `<label class="bt ${xong.includes(b.id) ? 'xong' : ''}"><input type="checkbox" data-bt="${b.id}" ${xong.includes(b.id) ? 'checked' : ''}><div><p>${esc(b.bt)}</p><small>${b.cuKhoa ? `Buổi cuối khoá trước (${esc(b.cuKhoa)})` : 'Buổi ' + b.so} · ${thuNgay(b.ngay)}${b.nd ? ' · ' + esc(b.nd) : ''}</small>${aiDaLam(b.id).length ? `<small class="ai-lam">✓ ${aiDaLam(b.id).map(esc).join(', ')} đã làm</small>` : ''}${lienKet(b) ? `<div class="lks">${lienKet(b)}</div>` : ''}</div></label>`).join('')
     : '<p class="mo">Hiện chưa có bài tập về nhà.</p>'}
     ${X.bt.length ? `<p class="mo nho" style="margin:12px 0 0">${TOI ? 'Tick xong là Thầy nhận được để vào xem và sửa bài cho anh/chị/bạn.' : 'Dấu tick đang lưu trên máy này. Chọn tên mình ở trang Tổng quan để tick gửi được cho Thầy.'}</p>` : ''}</div>`;
@@ -791,7 +805,7 @@ document.addEventListener('click', async e => {
   const ai = t.closest('[data-hs-ai]'); if (ai) { HS_CHON = Number(ai.dataset.hsAi); TAB = 'hs'; $('#dau') && $('#dau').classList.remove('mo'); ve(); scrollTo({ top: 0 }); setTimeout(() => { const f = $('#f-hs'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 60); return; }
   if (t.closest('[data-hs-dong]')) { HS_CHON = null; return ve(); }
   if (t.closest('[data-doi-toi]')) { TOI = null; KQ = null; lsGhi('gy_toi_' + (D.ma_lop_tc || MA), null); TAB = 'tq'; ve(); scrollTo({ top: 0 }); return; }
-  const toi = t.closest('[data-toi]'); if (toi) { TOI = Number(toi.dataset.toi); lsGhi('gy_toi_' + (D.ma_lop_tc || MA), TOI); if (TOI) toast('Chào ' + (((D.hoc_vien || []).find(h => h.id === TOI) || {}).ten || 'bạn') + ' 👋'); ve(); Promise.all([taiKQ(), taiSN(), taiLX()]).then(() => { ve(); moThiepSN(); }); return; }
+  const toi = t.closest('[data-toi]'); if (toi) { TOI = Number(toi.dataset.toi); lsGhi('gy_toi_' + (D.ma_lop_tc || MA), TOI); if (TOI) toast('Chào ' + (((D.hoc_vien || []).find(h => h.id === TOI) || {}).ten || 'bạn') + ' 👋'); ve(); Promise.all([taiKQ(), taiSN(), taiLX(), taiTD()]).then(() => { ve(); moThiepSN(); }); return; }
   const sl = t.closest('[data-sang-lop]'); if (sl) { TAB = 'tq'; return tai(sl.dataset.sangLop); }
   if (t.closest('[data-an-cai]')) { lsGhi('gy_an_cai', true); return ve(); }
   if (t.closest('[data-cai]') && NHAC_CAI) { NHAC_CAI.prompt(); await NHAC_CAI.userChoice.catch(() => { }); NHAC_CAI = null; return ve(); }
