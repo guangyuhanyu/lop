@@ -439,7 +439,7 @@ function ve() {
   const d = D, X = chuanBi(), k = d.khoa, hv = d.hoc_vien || [];
   const lichNgan = k && k.lich ? k.lich : X.toi[0] ? `${THU_DAI[s2d(X.toi[0].ngay).getDay()]}${X.toi[0].gio ? ' · ' + X.toi[0].gio : ''}` : '';
   const thongTin = [['Lớp', d.lop], d.ma_lop && ['Mã lớp', d.ma_lop], k && ['Khoá hiện tại', k.theo_gio ? `${k.ma} · tổng ${gioChu(k.tong * k.tl)} (tính theo giờ)` : `${k.ma} · ${k.tong} buổi × ${tlChu(k.tl)}`], k && k.giao_trinh && ['Giáo trình', k.giao_trinh], d.trinh_do && ['Trình độ', d.trinh_do],
-    k && (k.bd || k.kt) && ['Thời gian khoá', `${ngayVN(k.bd) || '…'} → ${ngayVN(k.kt) || '…'}`], k && k.lich && ['Lịch học', k.lich], k && k.muc_tieu && ['Mục tiêu', k.muc_tieu],
+    k && k.lich && ['Lịch học', k.lich], k && k.muc_tieu && ['Mục tiêu', k.muc_tieu],
     ['Giáo viên', 'Thầy Guangyu · Zalo 0358 840 411']].filter(Boolean);
   const dauTrang = `<header class="dau mat" id="dau">
     <div class="dau-tren"><img src="logo.webp" alt="Guangyu Hanyu"><div class="ten"><small>光余汉语 · GUANGYU HANYU</small><b>${esc(d.lop)}${d.trinh_do ? ` · ${esc(d.trinh_do)}` : ''}</b></div>${NHUNG ? '<button class="ve-chu" data-dong-phu title="Đóng">✕<span> Đóng</span></button>' : `<a class="ve-chu" href="${TRANG_CHU}" title="Về trang chủ">🏠<span> Trang chủ</span></a>`}</div>
