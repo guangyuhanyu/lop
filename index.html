@@ -192,7 +192,7 @@ details.luu summary::after{content:' ▾';color:var(--nhat)}
   @keyframes vcLac{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-12deg) scale(1.1)}40%{transform:rotate(10deg) scale(1.15)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
   .nut-aa{position:fixed;left:6px;top:50%;transform:translateY(-50%);z-index:400;height:36px;min-width:36px;padding:0 6px;border-radius:999px;border:1px solid var(--vien);background:rgba(251,248,242,.94);color:var(--chinh-dam);font:600 14px/1 inherit;box-shadow:0 2px 10px rgba(20,40,50,.12);cursor:pointer;opacity:.85}.nut-aa.on{background:var(--chinh-dam);color:#fff}
   .st-chip{display:flex;flex-wrap:wrap;gap:6px}.st-chip span{border:1px solid var(--vien);background:#fff;border-radius:10px;padding:3px 10px;font-size:18px;font-family:'Songti SC','STSong','Noto Serif SC',serif}
-  .st-chip span.nho{opacity:.45}.st-chip span.them{font-size:13px;font-family:inherit;align-self:center}
+  .st-chip span.nho{opacity:.45}.st-chip sup{font-size:8px;color:#3E8E5A;margin-left:2px;letter-spacing:-1px}.st-chip span.them{font-size:13px;font-family:inherit;align-self:center}
   /* thiệp sinh nhật (bản 10.29) */
   .sn-nen{position:fixed;inset:0;z-index:520;background:rgba(30,45,60,.5);display:flex;align-items:center;justify-content:center;padding:16px}
   .sn-hop{position:relative;width:min(400px,100%);background:#F9F3E3;border-radius:18px;padding:34px 30px 24px;text-align:center;box-shadow:0 24px 60px -20px rgba(0,0,0,.5);animation:snMo .5s ease}
@@ -599,13 +599,23 @@ function dongSai(s) {
 }
 /* sổ từ cần ôn: từ học viên làm sai trong bài nộp / Thầy ghi khi kiểm tra miệng */
 const stNho = () => lsDoc('gy_st_nho_' + MA, {});
-function stConOn() { const nho = stNho(), han = Date.now() - 3 * 864e5; return (ST || []).filter(t => !(nho[t.tu] > han)); }
+const homNayST = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+/* đến hạn ôn: máy chủ hẹn ngày (han); máy này vừa bấm "Nhớ rồi" thì cũng nghỉ đến khi qua hạn đó */
+function stConOn() { const nho = stNho(), hn = homNayST(); return (ST || []).filter(t => !t.thuoc && (!t.han || t.han <= hn) && !(nho[t.tu] && nho[t.tu] > hn)); }
+const ST_SAI = new Set();
+function stGui(w, dung) {
+  const hn = new Date(); hn.setDate(hn.getDate() + (dung ? ((w.buoc || 0) + 1 === 1 ? 3 : 7) : 1));
+  const han = hn.getFullYear() + '-' + String(hn.getMonth() + 1).padStart(2, '0') + '-' + String(hn.getDate()).padStart(2, '0');
+  if (dung) { w.buoc = (w.buoc || 0) + 1; w.han = han; if (w.buoc >= 3) w.thuoc = true; const nho = stNho(); nho[w.tu] = han; lsGhi('gy_st_nho_' + MA, nho); }
+  else { if (ST_SAI.has(w.tu)) return; ST_SAI.add(w.tu); w.buoc = 0; }
+  goiHam('on_so_tu', { p_ma: MA, p_tu: w.tu, p_dung: !!dung }).catch(() => { });
+}
 function veST() {
   if (!Array.isArray(ST) || !ST.length) return '';
   const con = stConOn();
   return `<div class="the mat"><h2>📒 Sổ từ cần ôn <span class="phu">${ST.length} từ</span></h2>
-    <p class="mo nho" style="margin:0 0 10px">Những từ anh/chị/bạn làm sai trong bài nộp hoặc chưa nhớ khi kiểm tra trên lớp. Ôn vài phút mỗi ngày, từ nào bấm <b>Nhớ rồi</b> sẽ nghỉ 3 ngày rồi quay lại hỏi.</p>
-    <div class="st-chip">${ST.slice(0, 18).map(t => `<span class="${con.includes(t) ? '' : 'nho'}">${esc(t.tu)}</span>`).join('')}${ST.length > 18 ? `<span class="them">+${ST.length - 18}</span>` : ''}</div>
+    <p class="mo nho" style="margin:0 0 10px">Những từ anh/chị/bạn làm sai trong bài nộp hoặc chưa nhớ khi kiểm tra trên lớp. Ôn vài phút mỗi ngày: bấm <b>Nhớ rồi</b> thì 3 ngày sau hỏi lại, rồi 7 ngày; nhớ đủ 3 lần là thuộc và Thầy thấy được trên sổ của lớp.</p>
+    <div class="st-chip">${ST.slice(0, 18).map(t => `<span class="${con.includes(t) ? '' : 'nho'}" title="${t.buoc ? 'Đã nhớ ' + t.buoc + '/3 lần' : ''}">${esc(t.tu)}${t.buoc ? `<sup>${'●'.repeat(Math.min(3, t.buoc))}</sup>` : ''}</span>`).join('')}${ST.length > 18 ? `<span class="them">+${ST.length - 18}</span>` : ''}</div>
     <button class="nut chinh" data-st-on ${con.length ? '' : 'disabled'} style="margin-top:12px">${con.length ? `▶ Ôn ${con.length} từ` : '✓ Đã ôn hết, quay lại sau nhé'}</button></div>`;
 }
 let STQ = [];
@@ -763,11 +773,11 @@ document.addEventListener('click', async e => {
   if (t.closest('[data-sn-mo]')) { moThiepSN(true); return; }
   if (t.closest('[data-vc-dong]')) { const n = $('.vc-nen'); if (n) n.remove(); return; }
   if (t.closest('[data-st-on]')) return moST();
-  if (t.closest('[data-st-dong]')) { const n = $('.st-nen'); if (n) n.remove(); return; }
+  if (t.closest('[data-st-dong]')) { const n = $('.st-nen'); if (n) n.remove(); try { ve(); } catch (e) { } return; }
   if (t.closest('[data-st-lat]')) { t.closest('[data-st-lat]').classList.toggle('lat'); return; }
   if (t.closest('[data-st-doc]')) { if (STQ[0]) docTu(STQ[0].tu); return; }
-  if (t.closest('[data-st-dung]')) { const w = STQ.shift(); if (w) { const nho = stNho(); nho[w.tu] = Date.now(); lsGhi('gy_st_nho_' + MA, nho); } return veThe(); }
-  if (t.closest('[data-st-sai]')) { const w = STQ.shift(); if (w) STQ.splice(Math.min(STQ.length, 3), 0, w); return veThe(); }
+  if (t.closest('[data-st-dung]')) { const w = STQ.shift(); if (w) stGui(w, true); return veThe(); }
+  if (t.closest('[data-st-sai]')) { const w = STQ.shift(); if (w) { stGui(w, false); STQ.splice(Math.min(STQ.length, 3), 0, w); } return veThe(); }
   const b = t.closest('.tab button'); if (b) return doiTab(b.dataset.t);
   const dt = t.closest('.the[data-t]'); if (dt) return doiTab(dt.dataset.t);
   if (t.closest('[data-kt]')) { XEM_TRUOC = !XEM_TRUOC; LOC = 'all'; return ve(); }
