@@ -784,7 +784,7 @@ function veHS() {
       <label>Họ và tên đầy đủ<input name="ho_ten" autocomplete="name" placeholder="VD: Nguyễn Thị Hồng Nhung"></label>
       <label>Số điện thoại<input name="sdt" type="tel" inputmode="tel" autocomplete="tel" placeholder="VD: 0901 234 567"></label>
       <label>Gmail<input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="ten@gmail.com"></label>
-      <label>Ngày sinh<input name="ngay_sinh" type="date" max="${homNay()}"></label>
+      <label>Ngày sinh<input name="ngay_sinh" type="date" min="1930-01-01" max="${homNay()}"></label>
       <label>Mục tiêu học tiếng Trung <span class="mo">(không bắt buộc)</span><textarea name="muc_tieu" rows="2" placeholder="VD: giao tiếp khi đi công tác, thi HSK 4…"></textarea></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="nut chinh" type="submit">Gửi cho Thầy</button><button class="nut" type="button" data-hs-dong>Huỷ</button></div></form>` : ''}
     <p class="mo nho" style="margin:12px 0 0">Số điện thoại, Gmail và ngày sinh chỉ gửi riêng cho Thầy. Bạn cùng lớp chỉ thấy đã điền hay chưa.</p></div>`;
@@ -795,6 +795,7 @@ function ganHS() {
     e.preventDefault(); const v = Object.fromEntries(new FormData(f));
     Object.keys(v).forEach(k => v[k] = v[k].trim());
     if (!v.sdt && !v.ngay_sinh && !v.ho_ten && !v.email) return toast('Anh/chị/bạn điền ít nhất một mục nhé');
+    if (v.ngay_sinh) { const y = Number(String(v.ngay_sinh).slice(0, 4)); if (!(y >= 1930 && y <= new Date().getFullYear() - 3)) return toast('Năm sinh chưa đúng (' + y + '), anh/chị/bạn kiểm tra lại giúp mình nhé, ví dụ 1998'); }
     if (v.sdt && !/^[+0-9 .()-]{8,20}$/.test(v.sdt)) return toast('Số điện thoại chưa đúng');
     if (v.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)) return toast('Gmail chưa đúng');
     const nut = f.querySelector('button[type=submit]'); nut.disabled = true; nut.textContent = 'Đang gửi…';
