@@ -520,7 +520,7 @@ function veTQ(X) {
   if (!k) return `<div class="the mat"><p class="mo">Lớp chưa có khoá học.</p></div>`;
   const p = k.tong ? Math.min(100, Math.round(k.da_hoc / k.tong * 100)) : 0, nMoi = X.tl.filter(t => t.moi).length;
   let h = caiApp();
-  h += theSN(); h += theLX();
+  h += theSN(); h += theLX(); h += veUDR();
   const kqMoi = NX_CHUA ? NX_MOI : [];
   if (kqMoi.length) h += `<div class="the mat bam" data-t="bt" style="cursor:pointer"><h2 style="margin:0">✍ Thầy vừa sửa ${kqMoi.length} bài của bạn</h2><p class="mo nho" style="margin:4px 0 0">${kqMoi.map(k => esc(k.sach + ' · ' + (k.bai || '').split('·')[0].trim())).join(' · ')} – bấm để xem →</p></div>`;
   if (TOI === null && (d.hoc_vien || []).length > 1) h += `<div class="the mat ai-la"><h2>🙋 Bạn là ai trong lớp?</h2><p class="mo nho" style="margin:0 0 8px">Chọn tên mình để dấu tick bài tập gửi được cho Thầy. Chỉ hỏi 1 lần trên máy này.</p>
@@ -652,14 +652,39 @@ function docTu(t) { try { if (!('speechSynthesis' in window)) return; speechSynt
 const VC_BAT = false; /* voucher học tập: Thầy đang cân nhắc, tạm tắt */
 const vcTong = () => Math.min(10, (VCH || []).reduce((s, v) => s + Number(v.pt || 0), 0));
 const ngayVc = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
+/* ưu đãi riêng Thầy tặng (giới thiệu bạn, quà…): voucher không gắn bài làm – luôn hiện */
+const udRieng = () => (Array.isArray(VCH) ? VCH : []).filter(v => !v.bai);
+function veUDR() {
+  const ds = udRieng(); if (!ds.length) return '';
+  const tong = Math.min(UD_TRAN, ds.reduce((x, v) => x + Number(v.pt || 0), 0));
+  return `<div class="the mat vc-the"><h2>🎁 Ưu đãi của anh/chị/bạn <span class="phu">−${tong}%</span></h2>
+    <p class="mo nho" style="margin:0 0 8px">Giảm vào học phí khoá tiếp theo. Thầy sẽ trừ giúp khi anh/chị/bạn đóng học phí.</p>
+    <ul class="vc-ds">${ds.map(v => `<li><span>${esc(v.sach || 'Ưu đãi từ Thầy')}<small>Nhận ${ngayVc(v.ngay)}${v.het_han ? ' · dùng đến ' + ngayVc(v.het_han) : ''}</small></span><b>${v.pt}%</b></li>`).join('')}</ul></div>`;
+}
 function veVC() {
-  if (!VC_BAT || !Array.isArray(VCH)) return '';
+  const ud = '';
+  if (!VC_BAT || !Array.isArray(VCH)) return ud;
+  const VCH0 = VCH; VCH = VCH.filter(v => v.bai); try { return ud + veVC0(); } finally { VCH = VCH0; }
+}
+function veVC0() {
   if (!VCH.length) return `<p class="mo nho vc-goi">🎁 Mỗi bài làm nghiêm túc (đạt từ 70%) đều có cơ hội nhận <b>voucher giảm học phí</b> bất ngờ cho khoá sau.</p>`;
   return `<div class="the mat vc-the"><h2>🎁 Voucher học tập <span class="phu">−${vcTong()}%</span></h2>
     <p class="mo nho" style="margin:0 0 8px">Giảm vào học phí khoá kế tiếp, cộng dồn tối đa 10%. Thầy sẽ trừ khi anh/chị/bạn đóng học phí.</p>
     <ul class="vc-ds">${VCH.map(v => `<li><span>${esc([v.sach, v.bai].filter(Boolean).join(' · '))}<small>Nhận ${ngayVc(v.ngay)} · dùng đến ${ngayVc(v.het_han)}</small></span><b>${v.pt}%</b></li>`).join('')}</ul></div>`;
 }
 function moQuaVC() {
+  const moiR = udRieng().filter(v => v.moi);
+  if (moiR.length && !$('.vc-nen')) {
+    const n = document.createElement('div'); n.className = 'st-nen vc-nen';
+    n.innerHTML = `<div class="st-hop mat vc-hop"><div class="vc-qua">🎁</div><h2>Thầy tặng anh/chị/bạn ưu đãi!</h2>
+      <p>${moiR.map(v => esc(v.sach || 'Ưu đãi từ Thầy')).join(' · ')}</p>
+      <div class="vc-to">−${moiR.reduce((x, v) => x + Number(v.pt || 0), 0)}%</div>
+      <p class="mo nho">Giảm vào học phí khoá tiếp theo${moiR[0].het_han ? ', dùng đến ' + ngayVc(moiR[0].het_han) : ''}. Cảm ơn anh/chị/bạn nhiều, 谢谢！</p>
+      <button class="nut chinh" data-vc-dong>Nhận quà</button></div>`;
+    document.body.appendChild(n);
+    goiHam('mo_voucher', { p_ma: MA }).catch(() => { }); VCH.forEach(v => v.moi = false);
+    return;
+  }
   if (!VC_BAT) return;
   const moi = (VCH || []).filter(v => v.moi); if (!moi.length || $('.vc-nen')) return;
   const n = document.createElement('div'); n.className = 'st-nen vc-nen';
