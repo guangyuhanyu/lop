@@ -656,7 +656,7 @@ function veThe() {
 function docTu(t) { try { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = .8; const v = speechSynthesis.getVoices().find(x => /zh[-_]CN/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) { } }
 
 /* voucher học tập bất ngờ (Thầy bốc thăm khi nhận bài) */
-const VC_BAT = false; /* voucher học tập: Thầy đang cân nhắc, tạm tắt */
+const VC_BAT = homNay() >= '2027-01-01'; /* voucher học tập: Thầy chốt áp dụng từ 1/1/2027 */
 const vcTong = () => Math.min(10, (VCH || []).filter(v => v.bai).reduce((s, v) => s + Number(v.pt || 0), 0));
 const ngayVc = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
 /* ưu đãi riêng Thầy tặng (giới thiệu bạn, quà…): voucher không gắn bài làm – luôn hiện */
