@@ -315,7 +315,7 @@ async function tai(ma) {
     await taiKQ(); await taiSN(); await taiLX(); await taiTD();
     ST = null; try { ST = await goiHam('xem_so_tu', { p_ma: ma }); } catch (e) { ST = null; }
     GC = null; try { GC = await goiHam('xem_ghi_chu', { p_ma: ma }); } catch (e) { GC = null; }
-    VCH = null; try { VCH = await goiHam('xem_voucher', { p_ma: ma }); } catch (e) { VCH = null; }
+    await taiVC();
     history.replaceState(null, '', `?ma=${ma}${NHUNG ? '&nhung=1' : ''}`);
     document.title = `${d.lop} · Guangyu Hanyu`;
     ve();
@@ -324,6 +324,8 @@ async function tai(ma) {
 }
 
 /* ---------- thiệp + voucher sinh nhật (SQL 27) ---------- */
+/* voucher của học viên đang xem (lớp nhóm: theo người đã chọn "Tôi là…") */
+async function taiVC() { VCH = null; try { VCH = await goiHam('xem_voucher', TOI ? { p_ma: MA, p_hv: TOI } : { p_ma: MA }); } catch (e) { VCH = null; } }
 async function taiSN() {
   SN = null;
   try { SN = await goiHam('xem_sinh_nhat', TOI ? { p_ma: MA, p_hv: TOI } : { p_ma: MA }); } catch (e) { SN = null; }
@@ -685,7 +687,7 @@ function moQuaVC() {
       <p class="mo nho">${cachNhanUD()}${moiR[0].het_han ? ' Dùng đến ' + ngayVc(moiR[0].het_han) + '.' : ' Dùng cho khoá học tiếp theo.'} Cảm ơn anh/chị/bạn nhiều, 谢谢！</p>
       <button class="nut chinh" data-vc-dong>Nhận quà</button></div>`;
     document.body.appendChild(n);
-    goiHam('mo_voucher', { p_ma: MA }).catch(() => { }); VCH.forEach(v => v.moi = false);
+    goiHam('mo_voucher', TOI ? { p_ma: MA, p_hv: TOI } : { p_ma: MA }).catch(() => { }); VCH.forEach(v => v.moi = false);
     return;
   }
   if (!VC_BAT) return;
@@ -698,7 +700,7 @@ function moQuaVC() {
     <p class="mo nho">Tổng đang tích luỹ: <b>${vcTong()}%</b>. ${cachNhanUD()} Cố gắng làm bài đều nhé, 加油！</p>
     <button class="nut chinh" data-vc-dong>Nhận quà</button></div>`;
   document.body.appendChild(n);
-  goiHam('mo_voucher', { p_ma: MA }).catch(() => { }); VCH.forEach(v => v.moi = false);
+  goiHam('mo_voucher', TOI ? { p_ma: MA, p_hv: TOI } : { p_ma: MA }).catch(() => { }); VCH.forEach(v => v.moi = false);
 }
 
 function veBT(X) {
@@ -833,7 +835,7 @@ document.addEventListener('click', async e => {
   const ai = t.closest('[data-hs-ai]'); if (ai) { HS_CHON = Number(ai.dataset.hsAi); TAB = 'hs'; $('#dau') && $('#dau').classList.remove('mo'); ve(); scrollTo({ top: 0 }); setTimeout(() => { const f = $('#f-hs'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 60); return; }
   if (t.closest('[data-hs-dong]')) { HS_CHON = null; return ve(); }
   if (t.closest('[data-doi-toi]')) { TOI = null; KQ = null; lsGhi('gy_toi_' + (D.ma_lop_tc || MA), null); TAB = 'tq'; ve(); scrollTo({ top: 0 }); return; }
-  const toi = t.closest('[data-toi]'); if (toi) { TOI = Number(toi.dataset.toi); lsGhi('gy_toi_' + (D.ma_lop_tc || MA), TOI); if (TOI) toast('Chào ' + (((D.hoc_vien || []).find(h => h.id === TOI) || {}).ten || 'bạn') + ' 👋'); ve(); Promise.all([taiKQ(), taiSN(), taiLX(), taiTD()]).then(() => { ve(); moThiepSN(); }); return; }
+  const toi = t.closest('[data-toi]'); if (toi) { TOI = Number(toi.dataset.toi); lsGhi('gy_toi_' + (D.ma_lop_tc || MA), TOI); if (TOI) toast('Chào ' + (((D.hoc_vien || []).find(h => h.id === TOI) || {}).ten || 'bạn') + ' 👋'); ve(); Promise.all([taiKQ(), taiSN(), taiLX(), taiTD(), taiVC()]).then(() => { ve(); moThiepSN(); moQuaVC(); }); return; }
   const sl = t.closest('[data-sang-lop]'); if (sl) { TAB = 'tq'; return tai(sl.dataset.sangLop); }
   if (t.closest('[data-an-cai]')) { lsGhi('gy_an_cai', true); return ve(); }
   if (t.closest('[data-cai]') && NHAC_CAI) { NHAC_CAI.prompt(); await NHAC_CAI.userChoice.catch(() => { }); NHAC_CAI = null; return ve(); }
