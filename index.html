@@ -662,7 +662,7 @@ function veUDR() {
   const tong = Math.min(UD_TRAN, ds.reduce((x, v) => x + Number(v.pt || 0), 0));
   return `<div class="the mat vc-the"><h2>🎁 Ưu đãi của anh/chị/bạn <span class="phu">−${tong}%</span></h2>
     <p class="mo nho" style="margin:0 0 8px">${cachNhanUD()}</p>
-    <ul class="vc-ds">${ds.map(v => `<li><span>${esc(v.sach || 'Ưu đãi từ Thầy')}<small>Nhận ${ngayVc(v.ngay)}${v.het_han ? ' · dùng đến ' + ngayVc(v.het_han) : ''}</small></span><b>${Number(v.pt)}%</b></li>`).join('')}</ul></div>`;
+    <ul class="vc-ds">${ds.map(v => `<li><span>${esc(v.sach || 'Ưu đãi từ Thầy')}<small>Nhận ${ngayVc(v.ngay)} · ${v.het_han ? 'dùng đến ' + ngayVc(v.het_han) : 'dùng cho khoá học tiếp theo'}</small></span><b>${Number(v.pt)}%</b></li>`).join('')}</ul></div>`;
 }
 function veVC() {
   const ud = '';
@@ -682,7 +682,7 @@ function moQuaVC() {
     n.innerHTML = `<div class="st-hop mat vc-hop"><div class="vc-qua">🎁</div><h2>Thầy tặng anh/chị/bạn ưu đãi!</h2>
       <p>${moiR.map(v => esc(v.sach || 'Ưu đãi từ Thầy')).join(' · ')}</p>
       <div class="vc-to">−${moiR.reduce((x, v) => x + Number(v.pt || 0), 0)}%</div>
-      <p class="mo nho">${cachNhanUD()}${moiR[0].het_han ? ' Dùng đến ' + ngayVc(moiR[0].het_han) + '.' : ''} Cảm ơn anh/chị/bạn nhiều, 谢谢！</p>
+      <p class="mo nho">${cachNhanUD()}${moiR[0].het_han ? ' Dùng đến ' + ngayVc(moiR[0].het_han) + '.' : ' Dùng cho khoá học tiếp theo.'} Cảm ơn anh/chị/bạn nhiều, 谢谢！</p>
       <button class="nut chinh" data-vc-dong>Nhận quà</button></div>`;
     document.body.appendChild(n);
     goiHam('mo_voucher', { p_ma: MA }).catch(() => { }); VCH.forEach(v => v.moi = false);
