@@ -349,7 +349,7 @@ function moThiepSN(ep) {
 function theSN() {
   if (!SN || SN.da_dung) return '';
   const ten = String(SN.ten || ''), co = /^(anh|chị|cô|chú|em|bạn)\s/i.test(ten), goi = !ten ? 'bạn' : co ? ten[0].toLowerCase() + ten.slice(1) : 'bạn ' + ten;
-  return `<div class="the mat sn-the bam" data-sn-mo style="cursor:pointer"><button class="ud-hoi" type="button" data-ud-hoi aria-label="Cách nhận ưu đãi học phí">?</button><h2 style="margin:0;padding-right:34px">🎂 Quà sinh nhật của ${esc(goi)}</h2><p class="mo nho" style="margin:4px 0 0">Giảm <b>${SN.pt}%</b> học phí khoá tiếp theo · dùng đến ${ngayVN(SN.han)}. Khi đăng ký khoá mới, Thầy sẽ trừ giúp ${esc(goi)}. Bấm để xem lại thiệp.</p></div>`;
+  return `<div class="the mat sn-the bam" data-sn-mo style="cursor:pointer"><button class="ud-hoi" type="button" data-ud-hoi aria-label="Cách nhận ưu đãi học phí">?</button><h2 style="margin:0;padding-right:34px">🎂 Quà sinh nhật của ${esc(goi)}</h2><p class="mo nho" style="margin:4px 0 0">Giảm <b>${SN.pt}%</b> học phí khoá tiếp theo · dùng đến ${ngayVN(SN.han)}. ${cachNhanUD(esc(goi))} Bấm để xem lại thiệp.</p></div>`;
 }
 
 /* ---------- lì xì Tết 2027 (túi gấm guangyuhanyu.github.io/lixi · SQL 28) ---------- */
@@ -383,11 +383,14 @@ function theLX() {
   }
   if (LX.da_dung) return '';
   const g = String(LX.ma_giai || ''), tien = /^L\d+/.test(g), buoi = g === '1B';
-  const cach = tien ? `Thầy sẽ gửi lì xì qua Zalo cho ${esc(goi)}.` : buoi ? `Khi đăng ký khoá tiếp theo, ${esc(goi)} được học thêm 1 buổi miễn phí.` : `Khi đăng ký khoá tiếp theo, Thầy sẽ trừ giúp ${esc(goi)}.`;
+  const cach = tien ? `Thầy sẽ gửi lì xì qua Zalo cho ${esc(goi)}.` : buoi ? `Khi đăng ký khoá tiếp theo, ${esc(goi)} được học thêm 1 buổi miễn phí.` : cachNhanUD(esc(goi));
   return `<div class="the mat lx-the"><button class="ud-hoi" type="button" data-ud-hoi aria-label="Cách nhận ưu đãi học phí">?</button><h2 style="margin:0;padding-right:34px">🧧 Quà Tết của ${esc(goi)}: ${esc(LX.giai || '')}</h2><p class="mo nho" style="margin:4px 0 0">${cach}${tien ? '' : ` Dùng đến ${ngayVN(LX.han)}.`} Mã quà: <b>${esc(LX.ma_qua || '')}</b></p></div>`;
 }
 
 /* ---------- bảng "Cách nhận ưu đãi học phí" (nút ? cạnh ô Học phí) – chỉ ghi chương trình đang chạy ---------- */
+/* lớp kèm 1-1: trừ thẳng vào học phí khoá sau · lớp từ 2 bạn: hoàn riêng cho bạn đó, học phí cả lớp đóng như bình thường */
+const laNhomLop = () => !!(typeof D !== 'undefined' && D && (D.loai === 'nhom' || (D.hoc_vien || []).length > 1));
+const cachNhanUD = (goi = 'anh/chị/bạn') => laNhomLop() ? `Khi lớp đóng học phí khoá tiếp theo, Thầy sẽ <b>hoàn lại riêng cho ${goi}</b> số tiền được giảm. Học phí cả lớp vẫn đóng như bình thường.` : `Được <b>trừ thẳng vào học phí khoá tiếp theo</b> của ${goi}.`;
 const UD_TRAN = 15, TET_TU = '2027-01-30', TET_DEN = '2027-03-07';
 function moUuDai() {
   if ($('.ud-nen')) return;
@@ -397,13 +400,13 @@ function moUuDai() {
     ['🎂', '<b>Sinh nhật</b>: giảm <b>5%</b> học phí khoá tiếp theo, dùng trong 3 tháng từ ngày sinh nhật. Nhớ điền ngày sinh ở mục <b>Hồ sơ</b> để nhận thiệp nhé.'],
   ];
   ds.push(['🤝', '<b>Giới thiệu bạn bè</b>: bạn được giới thiệu đăng ký học thì <b>cả hai bên</b> đều được giảm <b>5%</b> – bạn mới giảm khoá đầu tiên, anh/chị/bạn giảm khoá tiếp theo. Nhớ báo Thầy tên người giới thiệu khi đăng ký nhé.']);
-  if (typeof VC_BAT !== 'undefined' && VC_BAT) ds.push(['📝', '<b>Voucher học tập</b>: mỗi bài làm đạt từ 70% có cơ hội nhận voucher 1–2%, cộng dồn tối đa 10%, dùng trong 6 tháng.']);
+  if (typeof VC_BAT !== 'undefined' && VC_BAT) ds.push(['📝', '<b>Voucher học tập</b>: mỗi lần làm bài đạt từ 70%, kể cả làm lại để ôn luyện, đều có cơ hội nhận quà bất ngờ 1–2%. Cộng dồn tối đa 10%, dùng trong 6 tháng.']);
   if (tet) ds.push(['🧧', `<b>Túi gấm Tết</b> (đến hết tháng Giêng): mỗi số Zalo mở 1 túi – giảm 5%, 8%, 10%, tặng thêm 1 buổi hoặc lì xì; 1 túi ẩn giảm 20%. Kèm mã tặng người thân giảm 5% khoá đầu. <a href="${LX_URL}" target="_blank" rel="noopener">Mở túi gấm</a>`]);
   const n = document.createElement('div'); n.className = 'st-nen ud-nen';
   n.innerHTML = `<div class="st-hop mat" role="dialog" aria-label="Cách nhận ưu đãi học phí"><h2 style="margin:0">🎁 Cách nhận ưu đãi học phí</h2>
     <ul class="ud-ds">${ds.map(([i, t]) => `<li><span>${i}</span><span>${t}</span></li>`).join('')}</ul>
     <p class="ud-tran">Tối đa <b>${UD_TRAN}%</b> cho tổng mọi voucher nếu có cộng dồn.${tet ? ' Riêng quà Tết không cộng cùng ưu đãi khác (túi ẩn được giảm đủ 20%).' : ''}</p>
-    <p class="mo nho" style="margin:10px 0 0">Khi đăng ký khoá mới, Thầy sẽ trừ ưu đãi giúp anh/chị/bạn.</p>
+    <p class="mo nho" style="margin:10px 0 0">${cachNhanUD()}</p>
     <button class="nut chinh" data-ud-dong style="margin-top:12px">Đã hiểu</button></div>`;
   n.addEventListener('click', e => { if (e.target === n || e.target.closest('[data-ud-dong]')) n.remove(); });
   document.body.appendChild(n);
@@ -658,7 +661,7 @@ function veUDR() {
   const ds = udRieng(); if (!ds.length) return '';
   const tong = Math.min(UD_TRAN, ds.reduce((x, v) => x + Number(v.pt || 0), 0));
   return `<div class="the mat vc-the"><h2>🎁 Ưu đãi của anh/chị/bạn <span class="phu">−${tong}%</span></h2>
-    <p class="mo nho" style="margin:0 0 8px">Giảm vào học phí khoá tiếp theo. Thầy sẽ trừ giúp khi anh/chị/bạn đóng học phí.</p>
+    <p class="mo nho" style="margin:0 0 8px">${cachNhanUD()}</p>
     <ul class="vc-ds">${ds.map(v => `<li><span>${esc(v.sach || 'Ưu đãi từ Thầy')}<small>Nhận ${ngayVc(v.ngay)}${v.het_han ? ' · dùng đến ' + ngayVc(v.het_han) : ''}</small></span><b>${Number(v.pt)}%</b></li>`).join('')}</ul></div>`;
 }
 function veVC() {
@@ -667,9 +670,9 @@ function veVC() {
   const VCH0 = VCH; VCH = VCH.filter(v => v.bai); try { return ud + veVC0(); } finally { VCH = VCH0; }
 }
 function veVC0() {
-  if (!VCH.length) return `<p class="mo nho vc-goi">🎁 Mỗi bài làm nghiêm túc (đạt từ 70%) đều có cơ hội nhận <b>voucher giảm học phí</b> bất ngờ cho khoá sau.</p>`;
+  if (!VCH.length) return `<p class="mo nho vc-goi">🎁 Mỗi lần làm bài đạt từ 70%, kể cả làm lại để ôn luyện, đều có cơ hội nhận <b>voucher học phí</b> bất ngờ cho khoá sau.</p>`;
   return `<div class="the mat vc-the"><h2>🎁 Voucher học tập <span class="phu">−${vcTong()}%</span></h2>
-    <p class="mo nho" style="margin:0 0 8px">Giảm vào học phí khoá kế tiếp, cộng dồn tối đa 10%. Thầy sẽ trừ khi anh/chị/bạn đóng học phí.</p>
+    <p class="mo nho" style="margin:0 0 8px">Cộng dồn tối đa 10%. ${cachNhanUD()}</p>
     <ul class="vc-ds">${VCH.map(v => `<li><span>${esc([v.sach, v.bai].filter(Boolean).join(' · '))}<small>Nhận ${ngayVc(v.ngay)} · dùng đến ${ngayVc(v.het_han)}</small></span><b>${v.pt}%</b></li>`).join('')}</ul></div>`;
 }
 function moQuaVC() {
@@ -679,7 +682,7 @@ function moQuaVC() {
     n.innerHTML = `<div class="st-hop mat vc-hop"><div class="vc-qua">🎁</div><h2>Thầy tặng anh/chị/bạn ưu đãi!</h2>
       <p>${moiR.map(v => esc(v.sach || 'Ưu đãi từ Thầy')).join(' · ')}</p>
       <div class="vc-to">−${moiR.reduce((x, v) => x + Number(v.pt || 0), 0)}%</div>
-      <p class="mo nho">Giảm vào học phí khoá tiếp theo${moiR[0].het_han ? ', dùng đến ' + ngayVc(moiR[0].het_han) : ''}. Cảm ơn anh/chị/bạn nhiều, 谢谢！</p>
+      <p class="mo nho">${cachNhanUD()}${moiR[0].het_han ? ' Dùng đến ' + ngayVc(moiR[0].het_han) + '.' : ''} Cảm ơn anh/chị/bạn nhiều, 谢谢！</p>
       <button class="nut chinh" data-vc-dong>Nhận quà</button></div>`;
     document.body.appendChild(n);
     goiHam('mo_voucher', { p_ma: MA }).catch(() => { }); VCH.forEach(v => v.moi = false);
@@ -692,7 +695,7 @@ function moQuaVC() {
     <p>${moi.length > 1 ? `${moi.length} bài làm` : 'Bài làm'} của anh/chị/bạn vừa mang về voucher học tập</p>
     <div class="vc-to">−${moi.reduce((s, v) => s + Number(v.pt || 0), 0)}%</div>
     <p class="mo nho">${moi.map(v => esc(v.bai || '')).join(' · ')}</p>
-    <p class="mo nho">Tổng đang tích luỹ: <b>${vcTong()}%</b> học phí khoá sau. Cố gắng làm bài đều nhé, 加油！</p>
+    <p class="mo nho">Tổng đang tích luỹ: <b>${vcTong()}%</b>. ${cachNhanUD()} Cố gắng làm bài đều nhé, 加油！</p>
     <button class="nut chinh" data-vc-dong>Nhận quà</button></div>`;
   document.body.appendChild(n);
   goiHam('mo_voucher', { p_ma: MA }).catch(() => { }); VCH.forEach(v => v.moi = false);
