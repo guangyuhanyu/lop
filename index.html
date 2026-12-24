@@ -315,7 +315,7 @@ async function tai(ma) {
     await taiKQ(); await taiSN(); await taiLX(); await taiTD();
     ST = null; try { ST = await goiHam('xem_so_tu', { p_ma: ma }); } catch (e) { ST = null; }
     GC = null; try { GC = await goiHam('xem_ghi_chu', { p_ma: ma }); } catch (e) { GC = null; }
-    await taiVC();
+    await taiUDC(); await taiVC();
     history.replaceState(null, '', `?ma=${ma}${NHUNG ? '&nhung=1' : ''}`);
     document.title = `${d.lop} · Guangyu Hanyu`;
     ve();
@@ -325,6 +325,16 @@ async function tai(ma) {
 
 /* ---------- thiệp + voucher sinh nhật (SQL 27) ---------- */
 /* voucher của học viên đang xem (lớp nhóm: theo người đã chọn "Tôi là…") */
+/* cấu hình chương trình ưu đãi Thầy quản lý (mục 🎁 Ưu đãi) */
+let UDC = null;
+const udChayL = x => x && x.bat !== false && (!x.tu || x.tu <= homNay()) && (!x.den || x.den >= homNay());
+const udMoTaL = x => String(x.mo_ta || '').replace(/\{pt\}/g, x.pt ?? '').replace(/\{thang\}/g, x.han_thang ?? '').replace(/\{dat\}/g, x.dat ?? 70).replace(/\{tran_vc\}/g, x.tran_vc ?? 10);
+async function taiUDC() {
+  if (UDC) return; try { UDC = await goiHam('uu_dai_cong_khai', {}); } catch (e) { UDC = null; }
+  if (!UDC || !Array.isArray(UDC.ds)) { UDC = null; return; }
+  UD_TRAN = Number(UDC.tran) || 15;
+  const ht = UDC.ds.find(x => x.loai === 'hoc_tap'); if (ht) { VC_BAT = udChayL(ht); VC_TRAN_HT = Number(ht.tran_vc) || 10; }
+}
 async function taiVC() { VCH = null; try { VCH = await goiHam('xem_voucher', TOI ? { p_ma: MA, p_hv: TOI } : { p_ma: MA }); } catch (e) { VCH = null; } }
 async function taiSN() {
   SN = null;
@@ -394,11 +404,11 @@ function theLX() {
 const laNhomLop = () => !!(typeof D !== 'undefined' && D && (D.loai === 'nhom' || (D.hoc_vien || []).length > 1));
 const cachNhanUD = (goi = 'anh/chị/bạn') => laNhomLop() ? `Khi lớp đóng học phí khoá tiếp theo, Thầy sẽ <b>hoàn lại riêng cho ${goi}</b> số tiền được giảm. Học phí cả lớp vẫn đóng như bình thường.` : `Được <b>trừ thẳng vào học phí khoá tiếp theo</b> của ${goi}.`;
 const GT_TU = '2027-01-01';
-const UD_TRAN = 15, TET_TU = '2027-01-30', TET_DEN = '2027-03-07';
+let UD_TRAN = 15; const TET_TU = '2027-01-30', TET_DEN = '2027-03-07';
 function moUuDai() {
   if ($('.ud-nen')) return;
   const hn = homNay(), tet = hn >= TET_TU && hn <= TET_DEN;
-  const ds = [
+  let ds = [
     ['🔁', '<b>Học lại</b>: tạm dừng hoặc học hết khoá, sau đó đăng ký học lại được giảm <b>5%</b> học phí khoá đầu tiên học lại.'],
     ['🎂', '<b>Sinh nhật</b>: giảm <b>5%</b> học phí khoá tiếp theo, dùng trong 3 tháng từ ngày sinh nhật. Nhớ điền ngày sinh ở mục <b>Hồ sơ</b> để nhận thiệp nhé.'],
   ];
@@ -406,6 +416,7 @@ function moUuDai() {
   if (hn >= GT_TU) ds.push(['🤝', '<b>Giới thiệu bạn bè</b>: bạn được giới thiệu đăng ký học thành công thì <b>cả hai</b> đều được giảm <b>5%</b> học phí: anh/chị/bạn giảm khoá tiếp theo, bạn mới giảm khoá đầu tiên. Ưu đãi không giới hạn ngày, dùng cho khoá học tiếp theo. Nhớ dặn bạn báo tên người giới thiệu khi đăng ký nhé.']);
   if (typeof VC_BAT !== 'undefined' && VC_BAT) ds.push(['📝', '<b>Voucher học tập</b>: mỗi lần làm bài đạt từ 70%, kể cả làm lại để ôn luyện, đều có cơ hội nhận quà bất ngờ 1–2%. Cộng dồn tối đa 10%, dùng trong 6 tháng.']);
   if (tet) ds.push(['🧧', `<b>Túi gấm Tết</b> (đến hết tháng Giêng): mỗi số Zalo mở 1 túi – giảm 5%, 8%, 10%, tặng thêm 1 buổi hoặc lì xì; 1 túi ẩn giảm 20%. Kèm mã tặng người thân giảm 5% khoá đầu. <a href="${LX_URL}" target="_blank" rel="noopener">Mở túi gấm</a>`]);
+  if (UDC) ds = UDC.ds.filter(udChayL).map(x => [esc(x.icon || '🎁'), `<b>${esc(x.ten)}</b>: ${esc(udMoTaL(x))}${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.link_chu || 'Xem')}</a>` : ''}`]);
   const n = document.createElement('div'); n.className = 'st-nen ud-nen';
   n.innerHTML = `<div class="st-hop mat" role="dialog" aria-label="Cách nhận ưu đãi học phí"><h2 style="margin:0">🎁 Cách nhận ưu đãi học phí</h2>
     <ul class="ud-ds">${ds.map(([i, t]) => `<li><span>${i}</span><span>${t}</span></li>`).join('')}</ul>
@@ -656,8 +667,9 @@ function veThe() {
 function docTu(t) { try { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = .8; const v = speechSynthesis.getVoices().find(x => /zh[-_]CN/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) { } }
 
 /* voucher học tập bất ngờ (Thầy bốc thăm khi nhận bài) */
-const VC_BAT = homNay() >= '2027-01-01'; /* voucher học tập: Thầy chốt áp dụng từ 1/1/2027 */
-const vcTong = () => Math.min(10, (VCH || []).filter(v => v.bai).reduce((s, v) => s + Number(v.pt || 0), 0));
+let VC_BAT = homNay() >= '2027-01-01'; /* mặc định; cấu hình thật lấy từ mục Ưu đãi của web quản lý (taiUDC) */
+let VC_TRAN_HT = 10;
+const vcTong = () => Math.min(VC_TRAN_HT, (VCH || []).filter(v => v.bai).reduce((s, v) => s + Number(v.pt || 0), 0));
 const ngayVc = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
 /* ưu đãi riêng Thầy tặng (giới thiệu bạn, quà…): voucher không gắn bài làm – luôn hiện */
 const udRieng = () => (Array.isArray(VCH) ? VCH : []).filter(v => !v.bai);
@@ -670,13 +682,13 @@ function veUDR() {
 }
 function veVC() {
   const ud = '';
-  if (!VC_BAT || !Array.isArray(VCH)) return ud;
+  if (!Array.isArray(VCH) || (!VC_BAT && !VCH.some(v => v.bai))) return ud;
   const VCH0 = VCH; VCH = VCH.filter(v => v.bai); try { return ud + veVC0(); } finally { VCH = VCH0; }
 }
 function veVC0() {
-  if (!VCH.length) return `<p class="mo nho vc-goi">🎁 Mỗi lần làm bài đạt từ 70%, kể cả làm lại để ôn luyện, đều có cơ hội nhận <b>voucher học phí</b> bất ngờ cho khoá sau.</p>`;
+  if (!VCH.length) return !VC_BAT ? '' : `<p class="mo nho vc-goi">🎁 Mỗi lần làm bài đạt từ 70%, kể cả làm lại để ôn luyện, đều có cơ hội nhận <b>voucher học phí</b> bất ngờ cho khoá sau.</p>`;
   return `<div class="the mat vc-the"><h2>🎁 Voucher học tập <span class="phu">−${vcTong()}%</span></h2>
-    <p class="mo nho" style="margin:0 0 8px">Cộng dồn tối đa 10%. ${cachNhanUD()}</p>
+    <p class="mo nho" style="margin:0 0 8px">Cộng dồn tối đa ${VC_TRAN_HT}%. ${cachNhanUD()}</p>
     <ul class="vc-ds">${VCH.map(v => `<li><span>${esc([v.sach, v.bai].filter(Boolean).join(' · '))}<small>Nhận ${ngayVc(v.ngay)} · dùng đến ${ngayVc(v.het_han)}</small></span><b>${v.pt}%</b></li>`).join('')}</ul></div>`;
 }
 function moQuaVC() {
@@ -692,8 +704,7 @@ function moQuaVC() {
     goiHam('mo_voucher', TOI ? { p_ma: MA, p_hv: TOI } : { p_ma: MA }).catch(() => { }); VCH.forEach(v => v.moi = false);
     return;
   }
-  if (!VC_BAT) return;
-  const moi = (VCH || []).filter(v => v.moi); if (!moi.length || $('.vc-nen')) return;
+  const moi = (VCH || []).filter(v => v.moi && v.bai); if (!moi.length || $('.vc-nen')) return;
   const n = document.createElement('div'); n.className = 'st-nen vc-nen';
   n.innerHTML = `<div class="st-hop mat vc-hop"><div class="vc-qua">🎁</div><h2>Chúc mừng!</h2>
     <p>${moi.length > 1 ? `${moi.length} bài làm` : 'Bài làm'} của anh/chị/bạn vừa mang về voucher học tập</p>
