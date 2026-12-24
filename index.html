@@ -653,7 +653,7 @@ function docTu(t) { try { if (!('speechSynthesis' in window)) return; speechSynt
 
 /* voucher học tập bất ngờ (Thầy bốc thăm khi nhận bài) */
 const VC_BAT = false; /* voucher học tập: Thầy đang cân nhắc, tạm tắt */
-const vcTong = () => Math.min(10, (VCH || []).reduce((s, v) => s + Number(v.pt || 0), 0));
+const vcTong = () => Math.min(10, (VCH || []).filter(v => v.bai).reduce((s, v) => s + Number(v.pt || 0), 0));
 const ngayVc = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
 /* ưu đãi riêng Thầy tặng (giới thiệu bạn, quà…): voucher không gắn bài làm – luôn hiện */
 const udRieng = () => (Array.isArray(VCH) ? VCH : []).filter(v => !v.bai);
