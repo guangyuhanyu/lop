@@ -316,6 +316,7 @@ async function tai(ma) {
     ST = null; try { ST = await goiHam('xem_so_tu', { p_ma: ma }); } catch (e) { ST = null; }
     GC = null; try { GC = await goiHam('xem_ghi_chu', { p_ma: ma }); } catch (e) { GC = null; }
     await taiUDC(); await taiVC();
+    ghiXem(TAB);
     history.replaceState(null, '', `?ma=${ma}${NHUNG ? '&nhung=1' : ''}`);
     document.title = `${d.lop} · Guangyu Hanyu`;
     ve();
@@ -823,7 +824,8 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); NHAC_CAI = e;
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
 
 /* ---------- thao tác ---------- */
-function doiTab(t) { const daXem = t === 'bt' && NX_CHUA; if (daXem) { NX_CHUA = false; lsGhi(nxKhoa(), Date.now()); } TAB = t; $$('.tab button').forEach(x => x.classList.toggle('on', x.dataset.t === t)); $$('.trang').forEach(s => s.classList.toggle('on', s.id === t)); scrollTo({ top: 0, behavior: 'smooth' }); if (daXem) ve(); }
+function ghiXem(t) { if (!MA || !D) return; try { if (localStorage.getItem('gyq_auth')) return; } catch (e) { } /* máy Thầy đăng nhập trang quản lí → không ghi */ const k = 'gy_xl_' + MA + '_' + (TOI || 0) + '_' + t; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); } catch (e) { } goiHam('ghi_xem_lop', { p_ma: MA, p_hv: TOI || null, p_tab: t }).catch(() => { }); }
+function doiTab(t) { ghiXem(t); const daXem = t === 'bt' && NX_CHUA; if (daXem) { NX_CHUA = false; lsGhi(nxKhoa(), Date.now()); } TAB = t; $$('.tab button').forEach(x => x.classList.toggle('on', x.dataset.t === t)); $$('.trang').forEach(s => s.classList.toggle('on', s.id === t)); scrollTo({ top: 0, behavior: 'smooth' }); if (daXem) ve(); }
 document.addEventListener('click', async e => {
   const t = e.target;
   if (t.closest('[data-sn-dong]')) { const n = $('.sn-nen'); if (n) n.remove(); return; }
