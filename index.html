@@ -659,7 +659,7 @@ function veUDR() {
   const tong = Math.min(UD_TRAN, ds.reduce((x, v) => x + Number(v.pt || 0), 0));
   return `<div class="the mat vc-the"><h2>🎁 Ưu đãi của anh/chị/bạn <span class="phu">−${tong}%</span></h2>
     <p class="mo nho" style="margin:0 0 8px">Giảm vào học phí khoá tiếp theo. Thầy sẽ trừ giúp khi anh/chị/bạn đóng học phí.</p>
-    <ul class="vc-ds">${ds.map(v => `<li><span>${esc(v.sach || 'Ưu đãi từ Thầy')}<small>Nhận ${ngayVc(v.ngay)}${v.het_han ? ' · dùng đến ' + ngayVc(v.het_han) : ''}</small></span><b>${v.pt}%</b></li>`).join('')}</ul></div>`;
+    <ul class="vc-ds">${ds.map(v => `<li><span>${esc(v.sach || 'Ưu đãi từ Thầy')}<small>Nhận ${ngayVc(v.ngay)}${v.het_han ? ' · dùng đến ' + ngayVc(v.het_han) : ''}</small></span><b>${Number(v.pt)}%</b></li>`).join('')}</ul></div>`;
 }
 function veVC() {
   const ud = '';
