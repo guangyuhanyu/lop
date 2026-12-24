@@ -393,6 +393,7 @@ function theLX() {
 /* lớp kèm 1-1: trừ thẳng vào học phí khoá sau · lớp từ 2 bạn: hoàn riêng cho bạn đó, học phí cả lớp đóng như bình thường */
 const laNhomLop = () => !!(typeof D !== 'undefined' && D && (D.loai === 'nhom' || (D.hoc_vien || []).length > 1));
 const cachNhanUD = (goi = 'anh/chị/bạn') => laNhomLop() ? `Khi lớp đóng học phí khoá tiếp theo, Thầy sẽ <b>hoàn lại riêng cho ${goi}</b> số tiền được giảm. Học phí cả lớp vẫn đóng như bình thường.` : `Được <b>trừ thẳng vào học phí khoá tiếp theo</b> của ${goi}.`;
+const GT_TU = '2027-01-01';
 const UD_TRAN = 15, TET_TU = '2027-01-30', TET_DEN = '2027-03-07';
 function moUuDai() {
   if ($('.ud-nen')) return;
@@ -401,7 +402,8 @@ function moUuDai() {
     ['🔁', '<b>Học lại</b>: tạm dừng hoặc học hết khoá, sau đó đăng ký học lại được giảm <b>5%</b> học phí khoá đầu tiên học lại.'],
     ['🎂', '<b>Sinh nhật</b>: giảm <b>5%</b> học phí khoá tiếp theo, dùng trong 3 tháng từ ngày sinh nhật. Nhớ điền ngày sinh ở mục <b>Hồ sơ</b> để nhận thiệp nhé.'],
   ];
-  ds.push(['🤝', '<b>Giới thiệu bạn bè</b>: bạn được giới thiệu đăng ký học thì <b>cả hai bên</b> đều được giảm <b>5%</b> – bạn mới giảm khoá đầu tiên, anh/chị/bạn giảm khoá tiếp theo. Nhớ báo Thầy tên người giới thiệu khi đăng ký nhé.']);
+  /* từ 1/1/2027 (hết chương trình tháng 12 trên trang chủ): giới thiệu bạn – học viên cũ và mới đều giảm 5% */
+  if (hn >= GT_TU) ds.push(['🤝', '<b>Giới thiệu bạn bè</b>: bạn được giới thiệu đăng ký học thành công thì <b>cả hai</b> đều được giảm <b>5%</b> học phí: anh/chị/bạn giảm khoá tiếp theo, bạn mới giảm khoá đầu tiên. Ưu đãi không giới hạn ngày, dùng cho khoá học tiếp theo. Nhớ dặn bạn báo tên người giới thiệu khi đăng ký nhé.']);
   if (typeof VC_BAT !== 'undefined' && VC_BAT) ds.push(['📝', '<b>Voucher học tập</b>: mỗi lần làm bài đạt từ 70%, kể cả làm lại để ôn luyện, đều có cơ hội nhận quà bất ngờ 1–2%. Cộng dồn tối đa 10%, dùng trong 6 tháng.']);
   if (tet) ds.push(['🧧', `<b>Túi gấm Tết</b> (đến hết tháng Giêng): mỗi số Zalo mở 1 túi – giảm 5%, 8%, 10%, tặng thêm 1 buổi hoặc lì xì; 1 túi ẩn giảm 20%. Kèm mã tặng người thân giảm 5% khoá đầu. <a href="${LX_URL}" target="_blank" rel="noopener">Mở túi gấm</a>`]);
   const n = document.createElement('div'); n.className = 'st-nen ud-nen';
