@@ -774,12 +774,13 @@ function veTV(X) {
 }
 function veHS() {
   const hv = D.hoc_vien || [];
-  const o = (h, k) => (h.thieu || []).includes(k) ? '<td class="thieu">Còn thiếu</td>' : '<td class="du">✓</td>';
+  const daGui = h => { const t = lsDoc('gy_hs_gui_' + h.id, 0); return t && Date.now() - t < 14 * 864e5; };
+  const o = (h, k) => (h.thieu || []).includes(k) ? (daGui(h) ? '<td class="mo nho">Chờ Thầy duyệt</td>' : '<td class="thieu">Còn thiếu</td>') : '<td class="du">✓</td>';
   if (HS_CHON && !hv.some(h => h.id === HS_CHON)) HS_CHON = null;
   const ai = hv.find(h => h.id === HS_CHON);
   return `<div class="the mat"><h2>👤 Hồ sơ học viên</h2>
     <table class="bang"><thead><tr><th>Học viên</th><th>SĐT</th><th>Gmail</th><th>Ngày sinh</th><th></th></tr></thead><tbody>
-      ${hv.map(h => `<tr><td><b>${esc(h.ten)}</b></td>${o(h, 'sdt')}${o(h, 'email')}${o(h, 'ngay_sinh')}<td><button class="nut ${h.thieu && h.thieu.length ? 'chinh' : ''} nho2" data-hs-ai="${h.id}">${h.thieu && h.thieu.length ? 'Điền' : 'Sửa'}</button></td></tr>`).join('')}
+      ${hv.map(h => `<tr><td><b>${esc(h.ten)}</b></td>${o(h, 'sdt')}${o(h, 'email')}${o(h, 'ngay_sinh')}<td>${h.thieu && h.thieu.length && daGui(h) ? '<span class="cm" style="white-space:nowrap">✓ Đã gửi</span> ' : ''}<button class="nut ${h.thieu && h.thieu.length && !daGui(h) ? 'chinh' : ''} nho2" data-hs-ai="${h.id}">${h.thieu && h.thieu.length && !daGui(h) ? 'Điền' : 'Sửa'}</button></td></tr>`).join('')}
     </tbody></table>
     ${ai ? `<form class="form" id="f-hs"><b style="color:var(--muc)">Thông tin của ${esc(ai.ten)}</b>
       <label>Họ và tên đầy đủ<input name="ho_ten" autocomplete="name" placeholder="VD: Nguyễn Thị Hồng Nhung"></label>
@@ -788,7 +789,7 @@ function veHS() {
       <label>Ngày sinh<input name="ngay_sinh" type="date" min="1930-01-01" max="${homNay()}"></label>
       <label>Mục tiêu học tiếng Trung <span class="mo">(không bắt buộc)</span><textarea name="muc_tieu" rows="2" placeholder="VD: giao tiếp khi đi công tác, thi HSK 4…"></textarea></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="nut chinh" type="submit">Gửi cho Thầy</button><button class="nut" type="button" data-hs-dong>Huỷ</button></div></form>` : ''}
-    <p class="mo nho" style="margin:12px 0 0">Số điện thoại, Gmail và ngày sinh chỉ gửi riêng cho Thầy. Bạn cùng lớp chỉ thấy đã điền hay chưa.</p></div>`;
+    <p class="mo nho" style="margin:12px 0 0">Gửi rồi thì chờ Thầy duyệt là xong, cần sửa thì bấm Sửa và gửi lại, Thầy chỉ nhận một bản mới nhất. Số điện thoại, Gmail và ngày sinh chỉ gửi riêng cho Thầy. Bạn cùng lớp chỉ thấy đã điền hay chưa.</p></div>`;
 }
 function ganHS() {
   const f = $('#f-hs'); if (!f) return;
@@ -806,7 +807,7 @@ function ganHS() {
       try { ok = await goiHam('gui_ho_so', { ...than, p_email: v.email || null }); }
       catch (x) { if (x.status === 404 && !v.email) ok = await goiHam('gui_ho_so', than); else throw x; }
       if (!ok) throw 0;
-      HS_CHON = null; ve(); toast('✓ Đã gửi cho Thầy. Cảm ơn anh/chị/bạn!');
+      lsGhi('gy_hs_gui_' + HS_CHON, Date.now()); HS_CHON = null; ve(); toast('✓ Đã gửi cho Thầy. Thầy duyệt xong sẽ hiện dấu ✓, anh/chị/bạn không cần gửi lại nhé!');
     } catch (x) { nut.disabled = false; nut.textContent = 'Gửi cho Thầy'; toast('Chưa gửi được, anh/chị/bạn thử lại sau nhé'); }
   };
 }
