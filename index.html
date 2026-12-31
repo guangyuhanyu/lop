@@ -60,6 +60,7 @@ h3{margin:0 0 8px;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase
 h2{margin:0 0 14px;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 h2 .phu{margin-left:auto;font-size:13px;font-weight:400;color:var(--nhat)}
 .bam{cursor:pointer}
+.tin-moi{display:flex;align-items:center;gap:6px;background:#FFF4DC;color:#5E3C0C;border-radius:14px;padding:4px 4px 4px 16px;margin:12px 0 14px;font-size:14px;line-height:1.45}.tin-moi a,.tin-moi span{flex:1;min-width:0;padding:8px 0;color:inherit;text-decoration:none;overflow-wrap:anywhere}.tin-moi b{margin-right:4px}.tin-moi a{text-decoration:none}.tin-moi u{text-underline-offset:3px;white-space:nowrap}.tin-moi button{flex:0 0 40px;height:40px;border:0;background:none;color:inherit;font-size:21px;line-height:1;cursor:pointer;opacity:.75}.tin-moi.nghi{background:#C4392B;color:#fff}
 /* ô số */
 .o4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
 .o{border-radius:18px;padding:16px 16px 14px;position:relative;overflow:hidden;transition:transform .2s}
@@ -319,7 +320,7 @@ async function tai(ma) {
     ghiXem(TAB);
     history.replaceState(null, '', `?ma=${ma}${NHUNG ? '&nhung=1' : ''}`);
     document.title = `${d.lop} · Guangyu Hanyu`;
-    ve();
+    ve(); taiTin();
     setTimeout(moQuaVC, 900); setTimeout(() => moThiepSN(), 700);
   } catch (e) { if (!D) veVao('Chưa kết nối được. Anh/chị/bạn thử lại sau ít phút.'); }
 }
@@ -335,6 +336,24 @@ async function taiUDC() {
   if (!UDC || !Array.isArray(UDC.ds)) { UDC = null; return; }
   UD_TRAN = Number(UDC.tran) || 15;
   const ht = UDC.ds.find(x => x.loai === 'hoc_tap'); if (ht) { VC_BAT = udChayL(ht); VC_TRAN_HT = Number(ht.tran_vc) || 10; }
+}
+/* (31/12) một dòng tin mới (ưu đãi / lịch nghỉ) đầu trang Tổng quan: Thầy tick "Lớp của tôi" ở web quản lý → Trang chủ → Câu banner.
+   Mỗi lúc chỉ 1 tin, lịch nghỉ trước. Ưu đãi: đã xem hoặc tắt là thôi. Lịch nghỉ: tắt thì hôm sau nhắc lại. */
+let TINB = null;
+const tinKhoa = b => { const s = String(b.chu || ''); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'gy-bao-' + b.id + '-' + (h >>> 0).toString(36); };
+const tinDoc = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const tinTat = b => { try { localStorage.setItem(tinKhoa(b), homNay()); } catch (e) { } };
+function tinChon() {
+  const ds = (TINB || []).filter(b => b && b.chu && b.noi && b.noi.lop && udChayL(b)).filter(b => { const v = tinDoc(tinKhoa(b)); return b.loai === 'nghi' ? v !== homNay() : !v; });
+  return ds.find(b => b.loai === 'nghi') || ds[0] || null;
+}
+function theTin() {
+  const b = tinChon(); if (!b) return ''; const co = /^https?:\/\//i.test(b.link || ''), nghi = b.loai === 'nghi', chu = `<b>${nghi ? 'Lịch nghỉ' : 'Tin mới'}</b> ${esc(b.chu)}`;
+  return `<div class="tin-moi${nghi ? ' nghi' : ''}">${co ? `<a href="${esc(b.link)}" target="_blank" rel="noopener" data-tin-xem>${/xem/i.test(b.chu) ? `${chu}` : `${chu} <u>Xem</u>`}</a>` : `<span>${chu}</span>`}<button type="button" data-tin-tat aria-label="Tắt tin này">×</button></div>`;
+}
+async function taiTin() {
+  try { const c = await goiHam('trang_chu_cong_khai', {}); TINB = (c && c.banner) || []; } catch (e) { return; }
+  const o = $('#tq'); if (o && !o.querySelector('.tin-moi')) o.insertAdjacentHTML('afterbegin', theTin());
 }
 async function taiVC() { VCH = null; try { VCH = await goiHam('xem_voucher', TOI ? { p_ma: MA, p_hv: TOI } : { p_ma: MA }); } catch (e) { VCH = null; } }
 async function taiSN() {
@@ -538,7 +557,7 @@ function veTQ(X) {
   const d = D, k = d.khoa, bt0 = X.toi[0];
   if (!k) return `<div class="the mat"><p class="mo">Lớp chưa có khoá học.</p></div>`;
   const p = k.tong ? Math.min(100, Math.round(k.da_hoc / k.tong * 100)) : 0, nMoi = X.tl.filter(t => t.moi).length;
-  let h = caiApp();
+  let h = theTin() + caiApp();
   h += theSN(); h += theLX(); h += veUDR();
   const kqMoi = NX_CHUA ? NX_MOI : [];
   if (kqMoi.length) h += `<div class="the mat bam" data-t="bt" style="cursor:pointer"><h2 style="margin:0">✍ Thầy vừa sửa ${kqMoi.length} bài của bạn</h2><p class="mo nho" style="margin:4px 0 0">${kqMoi.map(k => esc(k.sach + ' · ' + (k.bai || '').split('·')[0].trim())).join(' · ')} – bấm để xem →</p></div>`;
@@ -831,6 +850,7 @@ document.addEventListener('click', async e => {
   const t = e.target;
   if (t.closest('[data-sn-dong]')) { const n = $('.sn-nen'); if (n) n.remove(); return; }
   if (t.closest('[data-ud-hoi]')) { moUuDai(); return; }
+  if (t.closest('[data-tin-tat]') || t.closest('[data-tin-xem]')) { const b = tinChon(), xem = !!t.closest('[data-tin-xem]'); if (b && !(xem && b.loai === 'nghi')) { tinTat(b); const n = t.closest('.tin-moi'); setTimeout(() => n.remove(), 0); } return; }
   if (t.closest('[data-sn-mo]')) { moThiepSN(true); return; }
   if (t.closest('[data-vc-dong]')) { const n = $('.vc-nen'); if (n) n.remove(); return; }
   if (t.closest('[data-st-on]')) return moST();
