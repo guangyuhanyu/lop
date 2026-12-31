@@ -344,7 +344,7 @@ const tinKhoa = b => { const s = String(b.chu || ''); let h = 0; for (let i = 0;
 const tinDoc = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const tinTat = b => { try { localStorage.setItem(tinKhoa(b), homNay()); } catch (e) { } };
 function tinChon() {
-  const ds = (TINB || []).filter(b => b && b.chu && b.noi && b.noi.lop && udChayL(b)).filter(b => { const v = tinDoc(tinKhoa(b)); return b.loai === 'nghi' ? v !== homNay() : !v; });
+  const ds = (TINB || []).filter(b => b && b.chu && b.noi && b.noi.lop && udChayL(b)).filter(b => { const v = tinDoc(tinKhoa(b)); return b.loai === 'nghi' || b.loai === 'uu_ngay' ? v !== homNay() : !v; });
   return ds.find(b => b.loai === 'nghi') || ds[0] || null;
 }
 function theTin() {
