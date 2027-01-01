@@ -93,6 +93,9 @@
     , '.ln-sec-so{width:32px;height:32px;border-radius:50%;background:var(--xanh-duong,#2a5d76);color:#fff;font:700 16px/32px "Be Vietnam Pro",sans-serif;text-align:center;flex:none}'
     , '.ln-sec-ky{font-size:13px;color:#6b6266}'
     , '.ln-sec .ln-inst{font-size:15px;line-height:1.65;color:#3d3639;margin:0 0 12px}'
+    , '.ln-nhac{--ln-mau:#2a5d76;box-sizing:border-box;max-width:860px;margin:0 auto 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,253,248,.96);border:1.5px solid var(--ln-mau);border-radius:14px;padding:11px 14px;font-family:"Be Vietnam Pro",system-ui,sans-serif;color:#2c241f}.ln-nhac b{display:block;font-size:15.5px;line-height:1.4;color:var(--ln-mau)}.ln-nhac span{font-size:13.5px;line-height:1.45;color:#4f463e}.ln-nhac button,.ln-noi button{flex:none;border:0;border-radius:999px;background:var(--ln-mau);color:#fff;font:700 14.5px/1.2 "Be Vietnam Pro",system-ui,sans-serif;padding:11px 15px;cursor:pointer;white-space:nowrap}.ln-nhac.xong{border-color:#b9cfa9;background:rgba(247,251,243,.96)}.ln-nhac.xong b{color:#3f6b2f}.ln-nhac.xong button{background:#fff;color:#3f6b2f;border:1.5px solid #b9cfa9}'
+    , '.ln-noi{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:60;box-sizing:border-box;width:min(460px,calc(100vw - 24px));display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fffdf8;border:2px solid var(--ln-mau,#2a5d76);border-radius:18px;padding:10px 12px 10px 16px;box-shadow:0 10px 28px -8px rgba(40,30,20,.5);font:500 14.5px/1.4 "Be Vietnam Pro",system-ui,sans-serif;color:#2c241f}'
+    , '@media(max-width:560px){.ln-nhac{margin-bottom:12px;padding:10px 12px}.ln-nhac.le{margin-left:8px;margin-right:8px}.gy-tabs+.ln-nhac b{font-size:15px}}@media print{.ln-nhac,.ln-noi{display:none!important}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -295,9 +298,66 @@
   });
 
   function daGhi() { return KEYS.filter(function (k) { return REC[k]; }); }
+  /* ---------- (01/2027) nhắc có phần ghi âm + nhắc chưa nộp + báo Thầy khi gửi lỗi ---------- */
+  var KHOA_NOP = 'gy-noi-da-nop-' + (B.sach || '') + '-' + B.bai, GUI_ROI = {};
+  function chuaNop() { return daGhi().filter(function (k) { return GUI_ROI[k] !== REC[k]; }); }
+  var tabNoi = $('.gy-tab[data-tab="noi"]'), tabs = tabNoi && tabNoi.parentNode, mauNut = '#2a5d76';
+  try { var tb = $('.gy-tab.on') || tabNoi; if (tb) mauNut = getComputedStyle(tb).backgroundColor || mauNut; } catch (e) { }
+  function oTabNoi() { return root.offsetParent !== null; }
+  function toiCho(el) { setTimeout(function () { if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
+  var nhac = null, noi = null;
+  if (tabNoi) {
+    nhac = document.createElement('div'); nhac.className = 'ln-nhac' + (B.khung === 'q3' ? ' le' : ''); nhac.style.setProperty('--ln-mau', mauNut);
+    tabs.insertAdjacentElement('afterend', nhac);
+    nhac.addEventListener('click', function (e) { if (!e.target.closest('button')) return; tabNoi.click(); toiCho(tabs); });
+    noi = document.createElement('div'); noi.className = 'ln-noi'; noi.style.setProperty('--ln-mau', mauNut);
+    document.body.appendChild(noi);
+    noi.addEventListener('click', function (e) {
+      if (!e.target.closest('button')) return; tabNoi.click();
+      setTimeout(function () { $('#lnNopBtn').click(); veNhac(); }, 80);
+    });
+    tabs.addEventListener('click', function () { setTimeout(veNhac, 0); });
+  }
+  function veNhac() {
+    if (!nhac) return;
+    var mo = oTabNoi(), n = chuaNop().length, luc = +lsGet(KHOA_NOP) || 0, d = new Date(luc);
+    nhac.style.display = mo ? 'none' : '';
+    nhac.classList.toggle('xong', !!luc);
+    nhac.innerHTML = luc
+      ? '<div><b>Bạn đã nộp ghi âm bài này</b><span>Ngày ' + d.getDate() + '/' + (d.getMonth() + 1) + '. Muốn nói lại thì bấm bên cạnh nhé.</span></div><button type="button">Xem lại</button>'
+      : '<div><b>Bài này có phần ghi âm nộp Thầy</b><span>Nói ' + KEYS.length + ' câu ngắn, làm được bao nhiêu nộp bấy nhiêu.</span></div><button type="button">🎙 Ghi âm ngay</button>';
+    var hien = !mo && n > 0;
+    noi.style.display = hien ? '' : 'none';
+    if (hien) noi.innerHTML = '<span>Bạn còn <b>' + n + ' ghi âm chưa nộp</b></span><button type="button">📤 Nộp cho Thầy</button>';
+  }
+
+  /* gửi lỗi → ghi lại, báo về web quản lý của Thầy; đang mất mạng thì giữ trong máy, có mạng gửi sau */
+  var SBU = 'https://tifzrefqfygavobfjysi.supabase.co', SBK = 'sb_publishable_PS5aOpMFzG8tC25KC5yFMg_XZFV1uli', KHOA_LOI = 'gy-noi-loi';
+  function dsLoi() { try { return JSON.parse(lsGet(KHOA_LOI) || '[]') || []; } catch (e) { return []; } }
+  function thietBi() { var u = navigator.userAgent; return (/iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Máy khác') + (/Zalo/i.test(u) ? ' · mở trong Zalo' : /FBA[NV]/.test(u) ? ' · mở trong Facebook' : ''); }
+  function ghiLoi(bai, cho, er) {
+    if (!/^\d{8}$/.test(HV.ma || '')) return;
+    var ds = dsLoi().filter(function (x) { return x.p_tieu_de.indexOf(bai) < 0 || x.p_ma !== HV.ma; });
+    ds.push({ p_ma: HV.ma, p_sach: String(B.sach || '').toLowerCase(), p_trang: location.pathname.split('/').pop(), p_tieu_de: 'LOI_NOP · ' + bai, p_muc: [cho, navigator.onLine === false ? 'Máy học viên đang mất mạng' : 'Lý do: ' + String(er && er.message || er || 'không rõ').slice(0, 120)], p_ghi_chu: thietBi() + ' · lúc ' + new Date().toLocaleString('vi-VN') });
+    lsSet(KHOA_LOI, JSON.stringify(ds.slice(-5))); dayLoi();
+  }
+  var dangDay = false;
+  function dayLoi() {
+    var ds = dsLoi(); if (!ds.length || dangDay || navigator.onLine === false) return; dangDay = true;
+    fetch(SBU + '/rest/v1/rpc/gui_chua_hieu', { method: 'POST', keepalive: true, headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, 'Content-Type': 'application/json' }, body: JSON.stringify(ds[0]) })
+      .then(function (r) { dangDay = false; if (!r.ok) return; lsSet(KHOA_LOI, JSON.stringify(dsLoi().filter(function (x) { return x.p_ghi_chu !== ds[0].p_ghi_chu; }))); dayLoi(); })
+      .catch(function () { dangDay = false; });
+  }
+  function xoaLoi(bai) { lsSet(KHOA_LOI, JSON.stringify(dsLoi().filter(function (x) { return x.p_tieu_de.indexOf(bai) < 0; }))); }
+  window.addEventListener('online', function () { setTimeout(dayLoi, 1500); }); setTimeout(dayLoi, 4000);
   function capNhatNop() {
-    var n = daGhi().length, el = $('#lnDem');
-    el.innerHTML = 'Đã ghi âm ' + n + '/' + KEYS.length + '<small>' + (n < KEYS.length ? 'Còn ' + (KEYS.length - n) + ' ô chưa ghi âm' : 'Đã đủ, bấm Nộp bài nhé!') + '</small>';
+    var n = daGhi().length, c = chuaNop().length, el = $('#lnDem');
+    el.innerHTML = c
+      ? 'Bạn còn ' + c + ' ghi âm chưa nộp<small>Đã ghi ' + n + '/' + KEYS.length + ' câu · nộp luôn cũng được, không cần ghi đủ</small>'
+      : n ? 'Đã nộp ' + n + ' ghi âm<small>' + (n < KEYS.length ? 'Muốn nói thêm thì ghi tiếp ' + (KEYS.length - n) + ' câu còn lại' : 'Đủ cả bài rồi') + '</small>'
+        : 'Chưa ghi âm câu nào<small>Ghi xong nhớ bấm Nộp bài thì Thầy mới nhận được</small>';
+    var nut = $('#lnNopBtn'); if (c && !nut.disabled) nut.textContent = '📤 Nộp bài cho Thầy';
+    veNhac();
   }
   capNhatNop();
 
@@ -325,10 +385,9 @@
     HV = { ten: ten, ma: ma }; lsSet('gy-noi-hv', JSON.stringify(HV));
     delete $('#lnWho').dataset.sua; veNguoi();
   });
-  window.addEventListener('beforeunload', function (e) { if (daGhi().length && !DA_NOP) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', function (e) { if (chuaNop().length) { e.preventDefault(); e.returnValue = ''; } });
 
   /* ---------- nộp bài ---------- */
-  var DA_NOP = false;
   function b64(blob) {
     return new Promise(function (ok, loi) { var r = new FileReader(); r.onloadend = function () { ok(String(r.result).split(',')[1] || ''); }; r.onerror = loi; r.readAsDataURL(blob); });
   }
@@ -358,12 +417,12 @@
         bao('cho', 'Đang hoàn tất…');
         return guiLai({ type: 'result', name: HV.ten, ma: HV.ma, sach: B.sach || '', lesson: baiTen, de: B.de && B.de.length ? 'Đề ' + (deChon + 1) + ': ' + B.de[deChon].ten : '', tong: KEYS.length, recs: recs })
           .then(function () {
-            DA_NOP = true; lop.firstChild.style.width = '100%';
+            ds.forEach(function (k) { GUI_ROI[k] = REC[k]; }); xoaLoi(baiTen); lop.firstChild.style.width = '100%';
             bao('ok', '✅ Đã nộp ' + recs.length + ' bài ghi âm cho Thầy. Thầy nghe và sửa xong, lời sửa sẽ hiện trong trang <b>Lớp của tôi</b> nhé!');
             btn.textContent = '✔ Đã nộp · nộp lại';
-            lsSet('gy-noi-da-nop-' + (B.sach || '') + '-' + B.bai, String(Date.now()));
+            lsSet(KHOA_NOP, String(Date.now())); capNhatNop();
           })
-          .catch(function () { bao('loi', '⚠ Chưa gửi được. Anh/chị/bạn kiểm tra mạng rồi bấm Nộp lại nhé (các ghi âm vẫn còn).'); })
+          .catch(function (er) { ghiLoi(baiTen, 'Đã gửi ' + recs.length + ' ghi âm nhưng chưa ghi được vào Sheet', er); bao('loi', '⚠ Chưa gửi được. Anh/chị/bạn kiểm tra mạng rồi bấm Nộp lại nhé (các ghi âm vẫn còn).'); })
           .then(function () { btn.disabled = false; });
       }
       var k = ds[i], r = REC[k], ext = /mp4|m4a|aac/.test(r.mime) ? 'm4a' : /ogg/.test(r.mime) ? 'ogg' : 'webm';
@@ -375,7 +434,8 @@
         recs.push({ nhan: NHAN[k] + (cau ? ' ‖ ' + cau.slice(0, 200) : ''), url: j.url }); i++;
         lop.firstChild.style.width = Math.round(i / (ds.length + 1) * 100) + '%';
         tiep();
-      }).catch(function () {
+      }).catch(function (er) {
+        ghiLoi(baiTen, 'Kẹt ở ghi âm ' + (i + 1) + '/' + ds.length + ' (' + NHAN[k] + ', ' + (r.blob.size / 1048576).toFixed(1) + ' MB)', er);
         bao('loi', '⚠ Gửi ghi âm "' + NHAN[k] + '" bị lỗi. Anh/chị/bạn kiểm tra mạng rồi bấm Nộp lại nhé (các ghi âm vẫn còn).');
         btn.disabled = false;
       });
